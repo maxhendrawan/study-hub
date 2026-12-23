@@ -97,6 +97,9 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:4px;paddin
 #bar{position:absolute;left:50%;translate:-50%;bottom:14px;z-index:3;display:flex;gap:2px;align-items:center;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:5px;box-shadow:0 3px 12px #0003;max-width:calc(100% - 12px)}
 #bar button{border:0;background:none;padding:0 10px;display:flex;align-items:center;gap:7px;white-space:nowrap}#bar button:hover{background:color-mix(in srgb,var(--mark) 40%,transparent)}
 #bar .on{background:var(--mark)!important;font-weight:600}
+#find{position:absolute;top:10px;right:16px;z-index:4;display:flex;align-items:center;gap:2px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:5px;box-shadow:0 3px 12px #0003;max-width:calc(100% - 20px)}#findq{flex:1 1 210px;min-width:0;border-color:transparent}#findn{color:var(--muted);font-size:16px;white-space:nowrap;padding:0 8px}#find button{padding:0 12px}
+.hit{position:absolute;pointer-events:none;background:#ffd43b;opacity:.5;mix-blend-mode:multiply;border-radius:2px}.hit.now{background:#ff922b;opacity:.75;outline:2px solid #d9480f}
+::highlight(found){background:#ffe066;color:#111}::highlight(now){background:#ff922b;color:#111}
 #pdfctl{display:flex;align-items:center;gap:2px;white-space:nowrap}
 #pnum{width:54px;text-align:center;padding:0 4px}
 #acol{width:44px;padding:5px;border:0;background:none}#vbody:not(.drawing)~#bar #acol{display:none}
@@ -111,7 +114,8 @@ body:not(.chat-open) #chat{display:none}body.resizing{cursor:ew-resize;user-sele
 #cgrip{position:absolute;left:-6px;top:0;bottom:0;width:11px;cursor:ew-resize;z-index:6;touch-action:none}#cgrip:hover,body.resizing #cgrip{background:var(--accent);opacity:.35}
 .chead{display:flex;align-items:center;gap:6px;padding:8px 10px 4px 16px}.chead b{margin-right:auto;font-size:20px}
 #cctx{padding:0 16px 8px;color:var(--muted);border-bottom:1.5px solid var(--line);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#msgs{flex:1;overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+#msgs{flex:1;overflow:auto;padding:14px 16px;position:relative}.thread{display:flex;flex-direction:column;gap:14px}.mwhere{color:var(--muted);font-size:16px}
+.chead{position:relative}#past{position:static}#past>div{left:10px;right:10px;top:52px;width:auto;max-width:none}#past p{padding:8px 12px}#past .on{background:var(--mark)}
 .cfoot{padding:10px 14px 14px;display:flex;flex-direction:column;gap:8px}#cattach:empty,#cnote:empty{display:none}
 .crow2{display:flex;align-items:center;gap:8px;font-size:16px;flex-wrap:wrap}.crow2 .sp{flex:1}.crow2 label{display:flex;gap:8px;align-items:center;min-height:36px}
 #cq{width:100%;min-height:76px;max-height:200px}
@@ -263,6 +267,7 @@ body.work #view-practice{overflow:hidden}body.work #top .find{display:none}body.
  #notepane{position:absolute;inset:0 0 0 auto;width:min(420px,100%);z-index:4;box-shadow:0 0 30px #0004}#view-course{position:relative}
 }
 @media(max-width:620px){
+ .chead button,#past>summary{padding:0 9px}.chead{gap:0;padding-left:14px}
  .pset{grid-template-columns:minmax(0,1fr) 62px;gap:4px 12px}.pset .meter{grid-column:1/3;grid-row:2}.pset .new{grid-column:2}.pfoot .t{display:none}.pfoot{gap:6px}.pfoot button{padding:0 11px}body.work #back{margin-right:auto}
  .resume{flex-wrap:wrap}.resume .goes{width:100%;text-align:center}.resume img{width:96px}
  .lec{grid-template-columns:34px minmax(0,1fr)}.lec .acts{grid-column:2;justify-content:flex-start;margin-left:-11px}.lec .sub{grid-column:1/3}
@@ -286,7 +291,7 @@ body.work #view-practice{overflow:hidden}body.work #top .find{display:none}body.
  #shade{position:fixed;inset:0;background:#0006;z-index:19;opacity:0}.motion #shade{transition:opacity .26s ease,display .26s allow-discrete}body:not(.fold) #shade{opacity:1}
  /* small menus grow out of their button */
  .motion #more,.motion .hits{transition:transform .15s var(--ease-out),opacity .15s var(--ease-out),display .15s allow-discrete;transform-origin:100% 100%}
- .motion .hits{transform-origin:50% 0}.motion #more[hidden],.motion .hits[hidden]{opacity:0;transform:scale(.96)}
+ .motion .hits{transform-origin:50% 0}.motion #find{transition:transform .15s var(--ease-out),opacity .15s var(--ease-out),display .15s allow-discrete;transform-origin:100% 0}.motion #more[hidden],.motion .hits[hidden],.motion #find[hidden]{opacity:0;transform:scale(.96)}
  .pop{transition:z-index 0s .12s}.pop[open]{z-index:7;transition:none}.pop[open]>div{transform-origin:100% 0;animation:grow .15s var(--ease-out)}
  .pop::details-content{opacity:0;transition:opacity .12s var(--ease-out),content-visibility .12s allow-discrete}.pop[open]::details-content{opacity:1}
  #topics{opacity:0;transform:scale(.97);transition:transform .2s var(--ease-out),opacity .2s var(--ease-out),display .2s allow-discrete,overlay .2s allow-discrete}#topics[open]{opacity:1;transform:none}
@@ -296,9 +301,9 @@ body.work #view-practice{overflow:hidden}body.work #top .find{display:none}body.
   .motion:not(.fold) #side{transform:translateX(-100%)}.motion.chat-open #chat{transform:translateX(100%)}
   .motion:not(.fold) #shade{opacity:0}
   .motion #notepane:not([hidden]){opacity:0;transform:translateX(24px)}
-  .motion #more:not([hidden]),.motion .hits:not([hidden]){opacity:0;transform:scale(.96)}
+  .motion #more:not([hidden]),.motion .hits:not([hidden]),.motion #find:not([hidden]){opacity:0;transform:scale(.96)}
   #topics[open]{opacity:0;transform:scale(.97)}#topics[open]::backdrop{opacity:0}
-  .job,.chat-open .msg{opacity:0;transform:translateY(8px)}
+  .job,.chat-open .msg:last-child{opacity:0;transform:translateY(8px)}
  }
  /* folding sections open to their real height where the browser can do it, else at once */
  @supports(interpolate-size:allow-keywords){

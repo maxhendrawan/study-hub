@@ -19,6 +19,7 @@
 <symbol id="i-hl" viewBox="0 0 24 24"><path d="M8 14 16 4l4 3-8 10zM8 14l4 3-2 3H5zM3 22h18"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20 3 15 14 4l7 7-9 9zM9 9l7 7M8 20h13"/></symbol>
 <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></symbol>
 <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 4H7l3-4zM12 14v7"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4"/></symbol>
+<symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
 <symbol id="i-box" viewBox="0 0 24 24"><path stroke-dasharray="4 3" d="M4 5h16v14H4z"/></symbol>
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
 </defs></svg>
@@ -41,6 +42,7 @@
   <section id="view-course" class="view" hidden>
     <div id="viewer">
       <div id="vbody"></div>
+      <form id="find" hidden role="search"><input id="findq" type="text" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Find in this document" aria-label="Find in this document"><span id="findn" role="status"></span><button type="button" id="findprev" class="plain" aria-label="Previous match" title="Previous (Shift+Enter)">‹</button><button class="plain" aria-label="Next match" title="Next (Enter)">›</button><button type="button" id="findclose" class="plain">Close</button></form>
       <div id="bar">
         <span id="pdfctl" hidden>
           <button class="tool" data-tool="pen" title="Pen (P). Hold Shift for a straight line" aria-label="Pen"><svg class="i"><use href="#i-pen"/></svg><span class="t">Pen</span></button>
@@ -51,8 +53,11 @@
           <button id="prev" title="Previous page (left arrow)" aria-label="Previous page">‹</button><input id="pnum" inputmode="numeric" aria-label="Page"><span class="muted">/ <span id="pcount"></span></span><button id="next" title="Next page (right arrow)" aria-label="Next page">›</button>
           <button class="tool" data-tool="box" title="Draw a box and ask about it (B)" aria-label="Ask about a part of the page"><svg class="i"><use href="#i-box"/></svg><span class="t">Ask</span></button>
         </span>
+        <button id="findBtn" title="Find in this document (Ctrl+F)" aria-label="Find in this document"><svg class="i"><use href="#i-find"/></svg><span class="t">Find</span></button>
         <button id="moreBtn" aria-expanded="false">More</button>
         <div id="more" hidden>
+          <button id="dl">Download</button>
+          <button id="dlink">Download with my writing</button>
           <button id="pinBtn">Pin to course page</button>
           <button id="sumBtn">Summarise</button>
           <button id="tidyBtn">Tidy my notes</button>
@@ -74,7 +79,7 @@
 </main>
 <aside id="chat" aria-label="Tutor">
   <div id="cgrip" title="Drag to resize"></div>
-  <div class="chead"><b>Tutor</b><button id="newChat" class="plain">New</button><button id="closeChat" class="plain" title="Close (Esc)">Close</button></div>
+  <div class="chead"><b>Tutor</b><details class="pop" id="past"><summary>Past chats</summary><div></div></details><button id="newChat" class="plain">New</button><button id="closeChat" class="plain" title="Close (Esc)">Close</button></div>
   <div id="cctx"></div>
   <div id="msgs"></div>
   <div class="cfoot">
@@ -407,6 +412,7 @@ async function getFiles() {
 // ---------- viewer ----------
 let pdf = null, pages = [], scale = 1, fit = true, io = null, openTok = 0;
 function clearViewer() {
+  closeFind();
   cur = null; pdf?.destroy(); pdf = null; pages = []; openTok++;
   $('#pdfctl').hidden = true; $('#more').hidden = true; $('#vbody').replaceChildren();
 }
@@ -433,7 +439,7 @@ async function openFile(code, path, page) {
   $('#vname').textContent = stem(path); $('#vname').title = path;
   $('#pdfctl').hidden = true; $('#openWin').hidden = !LAPTOP;
   const doc = ['pdf', 'pptx', 'ppt', 'docx', 'doc'].includes(ext);
-  document.querySelectorAll('.pdfonly').forEach(b => b.hidden = !doc);
+  document.querySelectorAll('.pdfonly').forEach(b => b.hidden = !doc); closeFind(); $('#findBtn').hidden = !doc && ext !== 'md';
   $('#sumBtn').hidden = !doc || isNote(path); $('#tidyBtn').hidden = ext === 'html' || /\(tidy[^/]*$/.test(path); $('#addPages').hidden = !(ext === 'pdf' && isNote(path));
   $('#pinBtn').textContent = ST.pins.includes(path) ? 'Unpin' : 'Pin to course page';
   const body = $('#vbody'); body.innerHTML = ''; body.scrollTop = 0; updCtx(); remember();
@@ -516,7 +522,9 @@ $('#zout').onclick = () => { fit = false; scale /= 1.2; applyScale(); };
 $('#zfit').onclick = () => { fit = true; applyScale(); };
 $('#openWin').onclick = () => cur && postJSON('/api/open', {path: cur.path});
 $('#back').onclick = () => { leaveSet(); showTab(tab); };
-const setMore = on => { $('#more').hidden = !on; $('#moreBtn').setAttribute('aria-expanded', on); };
+const setMore = on => { if (on && cur) {  // the copy with your writing: only when there is some, or as the PDF of a slide file
+    const mine = pages.length && Object.values(INK.data).some(p => p.length); $('#dlink').hidden = !mine && (!pages.length || cur.ext === 'pdf'); $('#dlink').textContent = mine ? 'Download with my writing' : 'Download as PDF'; }
+  $('#more').hidden = !on; $('#moreBtn').setAttribute('aria-expanded', on); };
 $('#moreBtn').onclick = () => setMore($('#more').hidden);
 $('#more').addEventListener('click', e => { if (e.target.closest('button') && !e.target.closest('.zoom')) setMore(false); });
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#bar')) setMore(false); });
@@ -814,9 +822,59 @@ function pageImage(n) {
   o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/png');
 }
 
+// ---------- find in the open document (Ctrl+F) ----------
+// PDFs and slides: the PC looks the words up and says where they are. Notes and summaries: searched right here.
+const FIND = {hits: [], i: -1, seq: 0, more: false};
+const findable = () => viewing() && !$('#findBtn').hidden;
+function openFind() { $('#find').hidden = false; $('#findq').focus(); $('#findq').select(); if ($('#findq').value && !FIND.hits.length) findNow(); }
+function clearHits() { FIND.seq++; FIND.hits = []; FIND.i = -1; document.querySelectorAll('.hit').forEach(x => x.remove()); globalThis.CSS?.highlights?.clear(); $('#findn').textContent = ''; }
+function closeFind() { clearTimeout(findNow.t); clearHits(); $('#find').hidden = true; }
+function textHits(root, q) {  // ranges in a text page; formulas are skipped
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, n => n.parentElement.closest('.katex,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT), at = [], out = [];
+  let all = ''; while (w.nextNode()) { at.push([all.length, w.currentNode]); all += w.currentNode.data.replace(/\s/g, ' '); }
+  const spot = k => { let n = at.length - 1; while (at[n][0] > k) n--; return [at[n][1], k - at[n][0]]; };
+  for (const m of all.matchAll(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'))) {
+    const r = document.createRange(), [n, o] = spot(m.index + m[0].length - 1); r.setStart(...spot(m.index)); r.setEnd(n, o + 1); out.push(r); if (out.length === 500) break; }
+  return out;
+}
+async function findNow() {
+  clearTimeout(findNow.t); clearHits(); const q = $('#findq').value.trim().replace(/\s+/g, ' '), me = FIND.seq; if (!q || !cur) return;
+  let r;
+  if (pages.length) {
+    $('#findn').textContent = '…'; r = await fetch(`/api/find?path=${encodeURIComponent(cur.path)}&q=${encodeURIComponent(q)}`).then(x => x.json()).catch(() => null);
+    if (me !== FIND.seq) return;  // typed on, or another file, meanwhile
+    if (!r) return $('#findn').textContent = 'Could not search';
+    if (!r.text) return $('#findn').textContent = 'A scan, no text to search';
+    r.hits.forEach(k => { const [n, x0, y0, x1, y1] = k, el = h('i', {class: 'hit', style: `left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`}); pages[n - 1]?.w.append(el); k.el = el; });
+  } else { const doc = $('#vbody .doc'); r = {hits: doc ? textHits(doc, q) : []}; r.more = r.hits.length === 500; if (globalThis.Highlight) CSS.highlights.set('found', new Highlight(...r.hits)); }
+  FIND.hits = r.hits; FIND.more = r.more; if (!r.hits.length) return $('#findn').textContent = 'Not found';
+  goHit(pages.length ? Math.max(0, r.hits.findIndex(k => k[0] >= cur.page)) : 0);
+}
+function goHit(i) {
+  const H = FIND.hits, v = $('#vbody'); if (!H.length) return; FIND.i = i = (i + H.length) % H.length;
+  $('#findn').textContent = `${i + 1} of ${H.length}${FIND.more ? '+' : ''}`;
+  if (pages.length) {
+    document.querySelector('.hit.now')?.classList.remove('now'); const k = H[i], w = pages[k[0] - 1].w; k.el.classList.add('now');
+    v.scrollTop = w.offsetTop + k[2] * w.offsetHeight - v.clientHeight * .35; goPage.at = v.scrollTop; setPage(k[0]);
+    if (v.scrollWidth > v.clientWidth) v.scrollLeft = w.offsetLeft + k[1] * w.offsetWidth - v.clientWidth * .4;
+  } else {
+    if (globalThis.Highlight) CSS.highlights.set('now', new Highlight(H[i])); else { const s = getSelection(); s.removeAllRanges(); s.addRange(H[i]); }
+    v.scrollTop += H[i].getBoundingClientRect().top - v.getBoundingClientRect().top - v.clientHeight * .35;
+  }
+}
+$('#findBtn').onclick = () => $('#find').hidden ? openFind() : closeFind();
+$('#findq').oninput = () => { clearTimeout(findNow.t); findNow.t = setTimeout(findNow, 300); };
+$('#find').onsubmit = e => { e.preventDefault(); if (FIND.hits.length) goHit(FIND.i + 1); else findNow(); };
+$('#findq').onkeydown = e => { if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); goHit(FIND.i - 1); } };
+$('#findprev').onclick = () => goHit(FIND.i - 1); $('#findclose').onclick = closeFind;
+
+// ---------- download (to the iPad, or anywhere) ----------
+const download = ink => { if (ink && INK.dirty) return setTimeout(download, 300, ink); if (cur) h('a', {href: `/api/download?path=${encodeURIComponent(cur.path)}${ink ? '&ink=1' : ''}`, download: ''}).click(); };
+$('#dl').onclick = () => download(); $('#dlink').onclick = () => download(true);
+
 // ---------- tutor chat ----------
-const chat = {sid: null, crop: null, imgs: [], quote: null, log: []};
-const openChat = () => { document.body.classList.add('chat-open'); setTimeout(() => fit && applyScale(), 200); };
+const chat = {crop: null, imgs: [], quote: null};
+const openChat = () => { if (!chatOpen()) { document.body.classList.add('chat-open'); th.ready = syncThread(th).then(toEnd); } setTimeout(() => fit && applyScale(), 200); };
 const closeChat = () => { document.body.classList.remove('chat-open'); setTimeout(() => fit && applyScale(), 200); };
 $('#chatBtn').onclick = () => document.body.classList.contains('chat-open') ? closeChat() : openChat();
 $('#closeChat').onclick = closeChat;
@@ -832,11 +890,37 @@ $('#cgrip').addEventListener('pointerdown', e => {  // drag the chat's left edge
   }, {once: true});
 });
 $('#cgrip').ondblclick = () => { setChatW(380); store.set('chatw', chatW); fit && applyScale(); };
-$('#newChat').onclick = () => { chat.sid = null; chat.log = []; saveChat(); $('#msgs').innerHTML = ''; $('#cnote').textContent = ''; };
-// chat thread survives reloads (text only; images aren't kept)
-const saveChat = () => { chat.log = chat.log.slice(-60); store.set('chat', {sid: chat.sid, log: chat.log}); };
+// chats are saved by the hub, per course. Each course has its own thread here, so an answer lands in the right one
+// even if you have moved on; the newest saved chat comes back when you open the course.
+const threads = new Map(); let th = null;
+const blank = (course, fresh) => ({course, fresh, id: null, at: null, busy: false, ready: null, node: h('div', {class: 'thread'})});
+const chatOpen = () => document.body.classList.contains('chat-open');
+const toEnd = () => { $('#msgs').scrollTop = $('#msgs').scrollHeight; };
+function showThread(t) { threads.set(t.course, th = t); $('#msgs').replaceChildren(t.node); $('#askBtn').disabled = t.busy; $('#cnote').textContent = ''; toEnd(); if (chatOpen()) t.ready = syncThread(t); }
+async function syncThread(t) {  // also picks up what you asked on another device
+  if (t.busy || t.fresh) return;
+  const list = await j('/api/chats?course=' + t.course).catch(() => []), want = t.id ? list.find(x => x.id === t.id) : list[0];
+  if (want && want.at !== t.at) await loadThread(t, want.id);
+}
+async function loadThread(t, id) {
+  const d = await j('/api/chats/' + id).catch(() => null); if (!d?.log || t.busy) return;
+  Object.assign(t, {id, at: d.at, fresh: false});
+  t.node.replaceChildren(...d.log.flatMap(m => { const b = h('div', {class: 'msg bot'}); fillBot(b, m.a, m.logged, m.refs); return [userMsg(m.q, m.quote, [], m.where), b]; }));
+  if (th === t) toEnd();
+}
+$('#newChat').onclick = () => { showThread(blank(th.course, true)); $('#cq').focus(); };
+$('#past>div').onclick = e => e.target.closest('button') && closePops();
+$('#past').ontoggle = async e => {
+  if (!e.target.open) return;
+  const t = th, box = e.target.querySelector('div'), list = await j('/api/chats?course=' + t.course).catch(() => []);
+  const del = h('button', {class: 'err', onclick: async ev => {
+    if (!del.sure) { ev.stopPropagation(); del.sure = true; return del.textContent = 'Delete for good?'; }
+    const r = await postJSON(`/api/chats/${t.id}/delete`, {}); if (r.error) return toast(r.error, 3000); showThread(blank(t.course, true)); }}, 'Delete this chat');
+  box.replaceChildren(...(list.length ? list.map(c => h('button', {class: c.id === t.id ? 'on' : null, 'aria-current': c.id === t.id ? 'true' : null, onclick: () => { const n = blank(t.course); n.fresh = true; showThread(n); n.ready = loadThread(n, c.id); }},
+    c.title, h('span', {}, `${fmtDay(c.at.slice(0, 10))}, ${c.n} question${c.n > 1 ? 's' : ''}`))) : [h('p', {class: 'muted'}, 'No saved chats yet.')]), ...(list.some(c => c.id === t.id) ? [del] : []));
+};
 const shortQ = t => t.length > 160 ? t.slice(0, 160) + '…' : t;
-const userMsg = (q, quote, imgs = []) => h('div', {class: 'msg user'}, quote ? h('div', {class: 'qref'}, '↪ ' + shortQ(quote)) : null, q, imgs.map(u => h('img', {src: u, alt: ''})));
+const userMsg = (q, quote, imgs = [], where = '') => h('div', {class: 'msg user'}, where ? h('div', {class: 'mwhere'}, where) : null, quote ? h('div', {class: 'qref'}, '↪ ' + shortQ(quote)) : null, q, imgs.map(u => h('img', {src: u, alt: ''})));
 function fillBot(bot, answer, logged, refs) {
   bot.innerHTML = md(answer);
   if (refs?.length) bot.append(h('div', {class: 'refs'}, refs.map(r => h('span', {class: 'ref'},
@@ -846,14 +930,6 @@ function fillBot(bot, answer, logged, refs) {
     h('button', {class: 'linkb', title: 'Follow up on this whole answer (or select part of it first)', onclick: () => setQuote(answer)}, 'Ask about this answer')));
 }
 function setQuote(t) { chat.quote = t.length > 4000 ? t.slice(0, 4000) + '…' : t; openChat(); renderAttach(); $('#cq').focus(); }
-{ const s = store.get('chat');
-  if (s?.log?.length) {
-    Object.assign(chat, {sid: s.sid, log: s.log});
-    for (const m of s.log) {
-      if (m.b == null) { $('#msgs').append(userMsg(m.u, m.quote)); continue; }
-      const b = h('div', {class: 'msg bot'}); fillBot(b, m.b, m.logged, m.refs); $('#msgs').append(b);
-    }
-  } }
 // select text in an answer → "Ask about this" button (math comes back as $LaTeX$)
 function selText(range) {
   const f = range.cloneContents();
@@ -890,6 +966,7 @@ function pctx() {
 function updCtx() {
   fillAnimUpd(); $('#hintL').hidden = !(cur && catOf(cur.path) === 'Homework / assignments');
   const c = ctxCourse(), pc = pctx();
+  if (!EMBED && th?.course !== (c || '')) showThread(threads.get(c || '') || blank(c || ''));
   if (pc) return $('#cctx').textContent = `${pc.course}, ${pc.label}`;
   $('#cctx').textContent = cur ? `${stem(cur.path)}${cur.page ? ', page ' + cur.page : ''}` : c || 'General question';
 }
@@ -908,31 +985,28 @@ $('#cfile').onchange = async e => { for (const f of e.target.files) chat.imgs.pu
 $('#cq').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); } });
 $('#askBtn').onclick = ask;
 async function ask() {
-  const q = $('#cq').value.trim(); if (!q || $('#askBtn').disabled) return;
+  const t = th; await t.ready;
+  const q = $('#cq').value.trim(); if (!q || t.busy || t !== th) return;
   const isPdf = pages.length > 0;
   let cropUrl = chat.crop?.url || null, whole = false;
   const page = chat.crop?.page ?? (isPdf ? cur?.page : null);
   const hints = !$('#hintL').hidden && $('#hints').checked;
   if (!cropUrl && ($('#wholePage').checked || hints) && isPdf) { cropUrl = pageImage(page); whole = !!cropUrl; }
   const quote = chat.quote;
-  const pc = pctx(), work = pc ? [padPng(pc.qid), ...P.imgs].filter(Boolean) : [];
-  const body = pc ? {course: pc.course, question: q, images: chat.imgs, session_id: chat.sid, quote, work,
+  const pc = pctx(), where = pc ? pc.label : cur ? stem(cur.path) + (page ? `, page ${page}` : '') : '';
+  const work = pc ? [padPng(pc.qid), ...P.imgs].filter(Boolean) : [];
+  const body = pc ? {course: pc.course, question: q, images: chat.imgs, chat: t.id, where, quote, work,
                      practice: {qid: pc.qid, answer: P.answer, result: P.result, shown: P.shown}}
-                  : {course: ctxCourse(), path: cur?.path || null, page, question: q, crop: cropUrl, whole_page: whole, images: chat.imgs, session_id: chat.sid, quote, hints};
+                  : {course: ctxCourse(), path: cur?.path || null, page, question: q, crop: cropUrl, whole_page: whole, images: chat.imgs, chat: t.id, where, quote, hints};
   if (pc) cropUrl = null;
-  const msgs = $('#msgs');
-  msgs.append(userMsg(pc ? `${pc.label}
-
-${q}` : q, quote, [cropUrl, ...work, ...chat.imgs].filter(Boolean)));
-  const bot = h('div', {class: 'msg bot'}); msgs.append(bot); msgs.scrollTop = msgs.scrollHeight;
+  const bot = h('div', {class: 'msg bot'}); t.node.append(userMsg(q, quote, [cropUrl, ...work, ...chat.imgs].filter(Boolean), where), bot); toEnd();
   $('#cq').value = ''; chat.crop = null; chat.imgs = []; chat.quote = null; renderAttach(); document.querySelectorAll('.box').forEach(b => b.remove());
-  $('#askBtn').disabled = true; const stop = ticker(bot, 'Thinking…');
+  t.busy = $('#askBtn').disabled = true; const stop = ticker(bot, 'Thinking…');
   const r = await postJSON('/api/ask', body).catch(e => ({error: String(e)}));
-  stop(); $('#askBtn').disabled = false;
+  stop(); t.busy = false; $('#askBtn').disabled = th.busy;
   if (r.error) { bot.classList.add('err'); bot.textContent = r.error; return; }
-  chat.sid = r.session_id; fillBot(bot, r.answer, r.logged, r.refs);
-  chat.log.push({u: q, quote}, {b: r.answer, logged: r.logged, refs: r.refs}); saveChat();
-  msgs.scrollTop = bot.offsetTop - 8;
+  Object.assign(t, {id: r.chat, at: r.at, fresh: false}); fillBot(bot, r.answer, r.logged, r.refs);
+  if (th === t) $('#msgs').scrollTop = bot.offsetTop - 8; else toast(`The tutor answered in ${t.course || 'the general chat'}`, 3000);
 }
 
 $('#animBtn').onclick = animate;
@@ -942,9 +1016,7 @@ async function animate() {
   if (!code) return $('#cnote').textContent = 'Open a course first.';
   const isPdf = pages.length > 0, page = chat.crop?.page ?? (isPdf ? cur?.page : null), upd = $('#animUpd').value || null;
   const body = {course: code, path: cur?.path || null, page, question: q, crop: chat.crop?.url || null, images: chat.imgs, update: upd, quote: chat.quote};
-  const msgs = $('#msgs');
-  msgs.append(userMsg('Animation: ' + q, body.quote, [body.crop, ...chat.imgs].filter(Boolean)));
-  const bot = h('div', {class: 'msg bot'}); msgs.append(bot); msgs.scrollTop = msgs.scrollHeight;
+  const bot = h('div', {class: 'msg bot'}); th.node.append(userMsg('Animation: ' + q, body.quote, [body.crop, ...chat.imgs].filter(Boolean)), bot); toEnd();
   $('#cq').value = ''; chat.crop = null; chat.imgs = []; chat.quote = null; renderAttach(); document.querySelectorAll('.box').forEach(b => b.remove());
   const r = await postJSON('/api/animate', body).catch(e => ({error: String(e)}));
   if (r.error) { bot.classList.add('err'); bot.textContent = r.error; return; }
@@ -972,6 +1044,8 @@ document.addEventListener('paste', async e => {
 document.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
   if (e.key === 'Escape' && INK.tool && !typing) return setTool(null);
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f' && findable()) { e.preventDefault(); return openFind(); }
+  if (e.key === 'Escape' && !$('#find').hidden && (!typing || e.target.closest('#find'))) return closeFind();
   if (e.key === 'Escape' && !$('#more').hidden) return setMore(false);
   if (e.key === 'Escape' && closePops()) return;
   if (e.key === 'Escape' && document.body.classList.contains('chat-open')) return closeChat();
@@ -1064,7 +1138,7 @@ function renderSettings() {
         h('label', {class: 'f'}, 'Canvas course', h('select', {name: 'canvas_id', onchange: fill}, h('option', {value: ''}, 'Not on Canvas'))), h('label', {class: 'f'}, 'Code', h('input', {name: 'code', required: true, placeholder: 'CS101'})), h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add course'))))),
     h('section', {}, h('h2', {}, 'Semesters'), SEMS.semesters.map(x => h('div', {class: 'row'}, h('span', {class: 'grow'}, x.name), x.id === SEMS.current ? h('span', {class: 'muted'}, 'Open now') : h('button', {onclick: () => switchSem(x.id)}, 'Switch'))),
       h('details', {}, h('summary', {}, 'Add a semester'), h('form', {onsubmit: send('/api/semester', () => location.assign('/'))}, h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true, placeholder: 'Semester 2'})), h('label', {class: 'f'}, 'Folder name', h('input', {name: 'id', required: true, value: 'SEM2', pattern: '[Ss][Ee][Mm][A-Za-z0-9]{1,10}', title: 'Starts with SEM, like SEM2'})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add semester'))))),
-    h('section', {}, h('h2', {}, 'Shortcuts'), [['P', 'Pen'], ['H', 'Highlighter'], ['E', 'Eraser, or tap with two fingers'], ['N', 'Sticky note'], ['B', 'Box a part and ask'], ['← →', 'Change page'], ['Ctrl Z', 'Undo ink'], ['M', 'Sidebar'], ['Q', 'Topics in Practice'], ['Ctrl Enter', 'Send to the tutor'], ['Esc', 'Put the tool away, or close the tutor']].map(([k, t]) => h('div', {class: 'row', style: 'min-height:44px'}, h('kbd', {}, k), h('span', {class: 'grow'}, t))))));
+    h('section', {}, h('h2', {}, 'Shortcuts'), [['P', 'Pen'], ['H', 'Highlighter'], ['E', 'Eraser, or tap with two fingers'], ['N', 'Sticky note'], ['B', 'Box a part and ask'], ['← →', 'Change page'], ['Ctrl F', 'Find in this document'], ['Ctrl Z', 'Undo ink'], ['M', 'Sidebar'], ['Q', 'Topics in Practice'], ['Ctrl Enter', 'Send to the tutor'], ['Esc', 'Put the tool away, or close the tutor']].map(([k, t]) => h('div', {class: 'row', style: 'min-height:44px'}, h('kbd', {}, k), h('span', {class: 'grow'}, t))))));
 }
 
 // ---------- writing pad (practice): handwrite working + answer; saved per question on the server ----------

@@ -87,7 +87,10 @@ Open a file and use the bar at the bottom:
 
 - **Pen, Highlight, Erase** and **Undo**. Hold Shift for a straight line. Your writing saves by itself and never changes the original file.
 - **Ask:** draw a box around part of the page to ask Claude about it.
-- **More:** sticky notes, zoom, hide ink, pin to the course page, and the Claude tools below.
+- **Find** (or Ctrl+F): search for words in the open slides, PDF, note or summary. Enter goes to the next match. Scanned pages and handwriting can't be searched.
+- **More:** download, sticky notes, zoom, hide ink, pin to the course page, and the Claude tools below.
+
+**Download** (under **More**) saves the original file, on a PC or an iPad. **Download with my writing** saves a PDF copy with your handwriting and sticky notes on it.
 
 ### Take notes
 
@@ -103,6 +106,8 @@ Press **Tutor**, type a question and press **Ask**. Claude knows which file and 
 - **More**, then **Send a picture of the page**, helps with diagrams and handwriting.
 - **More**, then **Make animation**, builds an interactive explainer. This takes a few minutes.
 - With an assignment open, **Hints first, no full answer** is on. Untick it if you want the full solution.
+
+Chats are saved for each course. When you come back to a course, its last chat is there and you can carry on. **New** starts a fresh one, and **Past chats** lists the earlier ones. Pictures you send are not kept in the saved chat.
 
 Questions and answers are also saved in the course's `summary` folder, in a file called `<course> Q&A.md`.
 
@@ -165,6 +170,7 @@ The link contains a secret key. Anyone on your Tailscale network who has it can 
 | N | Sticky note |
 | B | Box part of the page and ask |
 | ← → | Change page |
+| Ctrl+F | Find in the open document |
 | Ctrl+Z | Undo ink |
 | M | Show or hide the sidebar |
 | Q | Topics in Practice |
@@ -176,7 +182,7 @@ The link contains a secret key. Anyone on your Tailscale network who has it can 
 | Folder | What is in it |
 |---|---|
 | `courses/` | Your course files, notes and summaries |
-| `data/` | Handwriting, scores, plans, practice questions and the iPad key |
+| `data/` | Handwriting, tutor chats, scores, plans, practice questions and the iPad key |
 | `backups/` | One zip of `data/` per day, newest 14 kept. Course files are not included |
 | `converted/`, `tmp/` | Working files |
 

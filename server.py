@@ -517,6 +517,51 @@ def file(rel):
     return send_file(p, max_age=0)
 
 
+@app.get("/api/download")
+def download():
+    """The file itself, or (ink=1) a PDF copy with your writing and sticky notes on it."""
+    rel = request.args.get("path")
+    p = safe_path(rel)
+    if not p.is_file():
+        abort(404)
+    if not request.args.get("ink"):
+        return send_file(p, as_attachment=True, download_name=p.name, max_age=0)
+    import io
+    import pymupdf
+    try:
+        src = to_pdf(p)
+    except Exception as e:
+        return f"Could not make a PDF of this file: {e}", 500
+    ink = load_json(annot_file(rel), {}).get("pages", {})
+    with pymupdf.open(src) as d:
+        for n, items in ink.items():
+            if int(n) <= len(d):
+                draw_ink(d[int(n) - 1], items, notes=True)
+        data = d.tobytes(garbage=1, deflate=True)
+    return send_file(io.BytesIO(data), mimetype="application/pdf", as_attachment=True,
+                     download_name=p.stem + (" (with my writing)" if ink else "") + ".pdf", max_age=0)
+
+
+@app.get("/api/find")
+def find_text():
+    """Every place a document says q -> {hits: [[page, x0, y0, x1, y1]] as fractions of the page, more, text: has text at all}."""
+    import pymupdf
+    q, p = " ".join((request.args.get("q") or "").split())[:200], safe_path(request.args.get("path"))
+    if not q or not p.is_file() or p.suffix.lower() not in (".pdf", ".pptx", ".ppt", ".docx", ".doc"):
+        abort(400)
+    hits, text = [], False
+    with pymupdf.open(to_pdf(p)) as d:
+        for pg in d:
+            w, h = pg.rect.width, pg.rect.height
+            for r in pg.search_for(q):
+                r = r * pg.rotation_matrix
+                hits.append([pg.number + 1, round(r.x0 / w, 4), round(r.y0 / h, 4), round(r.x1 / w, 4), round(r.y1 / h, 4)])
+            if len(hits) >= 500:
+                break
+        text = bool(hits) or any(pg.get_text().strip() for pg in d)
+    return jsonify(hits=hits[:500], more=len(hits) >= 500, text=text)
+
+
 @app.get("/api/courses")
 def courses():
     return jsonify([{**c, "folder": FOLDER[c["code"]], "sem": sem["id"]} for sem in SEMS["semesters"] for c in sem["courses"]])
@@ -812,12 +857,70 @@ def practice():
     return jsonify(load_practice())
 
 
+# ---------- saved tutor chats ----------
+# One file per chat, data/chats/<course>-<id>.json: {id, course, title, at, sid, log: [{q, quote, where, a, refs, logged}]}.
+CHAT_LOCK = threading.Lock()
+
+
+def chat_file(cid):
+    if not re.fullmatch(r"[A-Z0-9]+-[0-9a-f]{12}", str(cid)):
+        abort(404)
+    return DATA / "chats" / f"{cid}.json"
+
+
+def save_turn(cid, code, turn, sid):
+    with CHAT_LOCK:
+        d = load_json(chat_file(cid), None) or {"id": cid, "course": code, "title": " ".join(turn["q"].split())[:80], "log": []}
+        d["log"].append(turn)
+        d.update(sid=sid, at=datetime.now().isoformat(timespec="milliseconds"))
+        chat_file(cid).parent.mkdir(exist_ok=True)
+        save_json(chat_file(cid), d)
+    return d
+
+
+def ask_claude(prompt, old):
+    """Go on with a saved chat. Claude Code drops its own copy after some weeks: then it gets the saved text instead."""
+    sid = old and old.get("sid")
+    past = "Earlier in this conversation:\n\n" + "\n\n".join(
+        f"Student: {t['q']}\nTutor: {t['a'][:3000]}" for t in old["log"][-10:]) + "\n\n" if old else ""
+    if sid:
+        try:
+            return run_claude(prompt, sid)
+        except RuntimeError as e:
+            if "No conversation found" not in str(e):
+                raise
+    return run_claude(past + prompt)
+
+
+@app.get("/api/chats")
+def chats():
+    code = request.args.get("course")
+    ds = [load_json(f, {}) for f in (DATA / "chats").glob(f"{code if code in FOLDER else 'GENERAL'}-*.json")]
+    return jsonify([{"id": d["id"], "title": d["title"], "at": d["at"], "n": len(d["log"])}
+                    for d in sorted((d for d in ds if d), key=lambda d: d["at"], reverse=True)])
+
+
+@app.get("/api/chats/<cid>")
+def chat_get(cid):
+    return jsonify(load_json(chat_file(cid), None) or abort(404))
+
+
+@app.post("/api/chats/<cid>/delete")
+def chat_delete(cid):
+    request.get_json()  # refuses plain forms from other sites
+    with CHAT_LOCK:
+        chat_file(cid).unlink(missing_ok=True)
+    return jsonify(ok=True)
+
+
 @app.post("/api/ask")
 def ask():
     b = request.get_json() or {}
     code, path, page, q = b.get("course"), b.get("path"), b.get("page"), (b.get("question") or "").strip()
     if not q:
         return jsonify(error="empty question"), 400
+    cid = b.get("chat") or f"{code if code in FOLDER else 'GENERAL'}-{secrets.token_hex(6)}"
+    old = load_json(chat_file(cid), None)
     lines = [f"You are a patient tutor for the university course {code or '(unknown)'}. "
              "Explain in plain English; the student is at university level."]
     if path:
@@ -863,7 +966,7 @@ def ask():
     lines.append("Answer concisely with worked steps. Use $...$ for inline LaTeX and $$...$$ for display math. "
                  "Answer directly: do not ask clarifying questions, do not offer animations, do not edit any files.")
     try:
-        d = run_claude("\n\n".join(lines), b.get("session_id"))
+        d = ask_claude("\n\n".join(lines), old)
     except subprocess.TimeoutExpired:
         return jsonify(error="Claude timed out after 180 s"), 504
     except Exception as e:
@@ -875,7 +978,9 @@ def ask():
         notes = "\n\n*Notes: " + "; ".join(f"{Path(r['path']).stem} p.{r['page']}" + (f" ({r['why']})" if r["why"] else "")
                                          for r in refs) + "*" if refs else ""
         logged = rel_of(append_qa(code, qlog, Path(path).name if path else (f"practice {pq.get('source', pq['id'])}" if pq else "chat"), page, answer + notes))
-    return jsonify(answer=answer, refs=refs, session_id=d.get("session_id"), logged=logged)
+    chat = save_turn(cid, code, {"q": q, "quote": quote, "where": str(b.get("where") or "")[:160], "a": answer, "refs": refs, "logged": logged},
+                     d.get("session_id"))
+    return jsonify(answer=answer, refs=refs, logged=logged, chat=cid, at=chat["at"])
 
 
 ANIM_RULES = """Build a self-contained animated, interactive HTML explainer (one file) that answers the student's request.
@@ -1766,6 +1871,27 @@ def thumb():
         return send_file(io.BytesIO(pix.tobytes("png")), mimetype="image/png")
 
 
+def draw_ink(pg, items, notes=False):
+    """Put saved strokes (page = 1000 units wide) on a PDF page; with notes, sticky notes become PDF comments."""
+    import pymupdf
+    k = pg.rect.width / 1000
+    at = lambda x, y: pymupdf.Point(x * k, y * k) * pg.derotation_matrix
+    sh = pg.new_shape()  # all strokes in one go: much faster than one by one
+    for i in items:
+        if notes and i.get("t") == "note" and (i.get("text") or "").strip():
+            pg.add_text_annot(at(i.get("x", 20), i.get("y", 20)), i["text"].strip())
+        if not i.get("p"):
+            continue
+        pts = [at(x, y) for x, y in i["p"]]
+        if len(pts) == 1:
+            pts.append(pts[0] + (.1, .1))  # a dot
+        c = i.get("c", "#000000").lstrip("#")
+        sh.draw_polyline(pts)
+        sh.finish(color=[int(c[j:j + 2], 16) / 255 for j in (0, 2, 4)], width=i.get("w", 2.5) * k, lineCap=1, lineJoin=1,
+                  closePath=False, stroke_opacity=.45 if i.get("t") == "hl" else 1)
+    sh.commit()
+
+
 def ink_pages(rel, limit=20):
     """Pictures of the pages you wrote on, ink included -> ([(page, png)], {page: [sticky texts]}, pages left out)."""
     import pymupdf
@@ -1779,17 +1905,7 @@ def ink_pages(rel, limit=20):
                 if n > len(d):
                     continue
                 pg = d[n - 1]
-                k = pg.rect.width / 1000
-                for i in ink[str(n)]:
-                    if not i.get("p"):
-                        continue
-                    pts = [pymupdf.Point(x * k, y * k) * pg.derotation_matrix for x, y in i["p"]]
-                    c = i.get("c", "#000000").lstrip("#")
-                    sh = pg.new_shape()
-                    sh.draw_polyline(pts)
-                    sh.finish(color=[int(c[j:j + 2], 16) / 255 for j in (0, 2, 4)], width=i.get("w", 2.5) * k, lineCap=1, lineJoin=1,
-                              closePath=False, stroke_opacity=.45 if i.get("t") == "hl" else 1)
-                    sh.commit()
+                draw_ink(pg, ink[str(n)])
                 png = TMP / f"ink_{time.time_ns()}_{n}.png"
                 pg.get_pixmap(matrix=pymupdf.Matrix(1200 / pg.rect.width, 1200 / pg.rect.width)).save(png)
                 out.append((n, png))

@@ -328,6 +328,26 @@ try:
     assert c.post("/api/notebook/add", json={"path": src}).status_code == 400
     assert c.get("/api/thumb", query_string={"path": src, "page": 9}).mimetype == "image/png"
 
+    # tutor chats: saved per course, continued, and carried on from the saved text when Claude has dropped its session
+    seen = []
+    def tutor(p, session=None, timeout=0):
+        seen.append((p, session))
+        if session == "gone":
+            raise RuntimeError("No conversation found with session ID: gone")
+        return {"result": f"Answer {len(seen)}", "session_id": "gone" if len(seen) == 2 else f"s{len(seen)}"}
+    server.run_claude = tutor
+    say = lambda q, **k: c.post("/api/ask", json={"course": "CS999", "question": q, "where": "Lecture 7, page 1", **k})
+    one = say("What is gain margin?").get_json()["chat"]
+    assert say("And phase margin?", chat=one).get_json()["chat"] == one and seen[-1][1] == "s1"
+    assert say("Which matters more?", chat=one).status_code == 200  # session gone: asked again with the saved text
+    assert seen[-1][1] is None and "What is gain margin?" in seen[-1][0] and "Answer 2" in seen[-1][0]
+    two = say("New topic").get_json()["chat"]; gen = c.post("/api/ask", json={"question": "Hi"}).get_json()["chat"]
+    assert [x["id"] for x in c.get("/api/chats?course=CS999").get_json()] == [two, one] and gen.startswith("GENERAL-")
+    assert [x["id"] for x in c.get("/api/chats?course=").get_json()] == [gen]
+    d = c.get("/api/chats/" + one).get_json(); assert d["title"] == "What is gain margin?" and [t["a"] for t in d["log"]] == ["Answer 1", "Answer 2", "Answer 4"]
+    assert c.get("/api/chats/..%5Csemesters").status_code == 404 and say("x", chat="../x").status_code == 404
+    assert c.post(f"/api/chats/{two}/delete", json={}).status_code == 200 and c.get("/api/chats/" + two).status_code == 404
+
     # typed notes: a stale save is refused, nothing is lost
     n0 = c.get("/api/note", query_string={"path": src}).get_json(); assert n0["text"] == "" and n0["note"].endswith("notes/Lecture 7 - Bode.md")
     r1 = c.post("/api/note", json={"path": src, "text": "gain margin café", "rev": n0["rev"]}).get_json()
@@ -341,6 +361,19 @@ try:
     c.post("/api/annot", json={"path": src, "pages": {"1": [{"t": "pen", "c": "#ff0000", "w": 20, "p": [[100, 100], [900, 100]]}], "2": [{"t": "note", "text": "ask prof"}]}})
     (n, png), = server.ink_pages(src)[0]
     assert n == 1 and pymupdf.Pixmap(str(png)).pixel(600, 120)[:3] == (255, 0, 0)
+    # download: the file as it is, or a PDF copy with ink and sticky notes; find: places as fractions of the page
+    r = c.get("/api/download", query_string={"path": src}); assert "attachment" in r.headers["Content-Disposition"] and r.data == server.safe_path(src).read_bytes()
+    r = c.get("/api/download", query_string={"path": src, "ink": 1})
+    with pymupdf.open(stream=r.data, filetype="pdf") as d:
+        assert d[0].get_pixmap().pixel(500, 100)[:3] == (255, 0, 0) and [x.info["content"] for x in d[1].annots()] == ["ask prof"]
+    assert b"/Annots" not in server.safe_path(src).read_bytes()  # the original stays clean
+    assert c.get("/api/download?path=../x").status_code == 403 and c.get("/api/find?q=a&path=../x").status_code == 403
+    with pymupdf.open() as d:
+        d.new_page(width=600, height=800).insert_text((100, 200), "Gain margin"); d.new_page(width=600, height=800).insert_text((60, 400), "the gain  margin"); d[1].set_rotation(90)
+        d.save(lect / "Lecture 8 - Find.pdf")
+    look = lambda q, p="Lecture 8 - Find.pdf": c.get("/api/find", query_string={"q": q, "path": server.rel_of(lect / p)}).get_json()
+    f = look("GAIN margin"); assert [x[0] for x in f["hits"]] == [1, 2] and abs(f["hits"][0][1] - 1 / 6) < .01 and all(0 <= v <= 1 for x in f["hits"] for v in x[1:]), f
+    assert look("zebra") == {"hits": [], "more": False, "text": True} and look("a", "Lecture 7 - Bode.pdf")["text"] is False
     seen = []
     server.run_claude = lambda p, **k: seen.append(p) or {"result": "Sure!\n```markdown\n# Bode\ntext\n```"}
     before = server.safe_path(n0["note"]).read_bytes()
