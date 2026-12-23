@@ -288,17 +288,38 @@ STATE_LOCK = threading.Lock()
 EMPTY_PROGRESS = {"ticks": {}, "notes": {}, "edits": {}, "custom": [], "attempts": [], "pins": [], "recent": []}
 
 
+FILE_LOCK = threading.Lock()  # Windows refuses to swap in a new file while someone reads the old one: take turns
+
+
+def patient(f, tries=100):
+    """Try a file step again while another program (antivirus, backup) has the file open."""
+    for left in range(tries, 0, -1):
+        try:
+            return f()
+        except PermissionError:
+            if left == 1:
+                raise
+            time.sleep(0.02)
+
+
 def load_json(p, default):
     try:
-        return json.loads(Path(p).read_text(encoding="utf-8"))
+        with FILE_LOCK:
+            text = patient(lambda: Path(p).read_text(encoding="utf-8"))
+        return json.loads(text)
     except (FileNotFoundError, json.JSONDecodeError):
         return json.loads(json.dumps(default))
+
+
+def swap(tmp, p):
+    with FILE_LOCK:
+        patient(lambda: os.replace(tmp, p))
 
 
 def save_json(p, obj):
     tmp = Path(str(p) + ".tmp")
     tmp.write_text(json.dumps(obj, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, p)
+    swap(tmp, p)
 
 
 def load_progress():
@@ -755,7 +776,7 @@ def post_annot():
         rev = load_json(p, {}).get("rev", 0) + 1
         tmp = Path(str(p) + ".tmp")
         tmp.write_text(json.dumps({"path": b["path"], "rev": rev, "pages": b["pages"]}, separators=(",", ":")), encoding="utf-8")
-        os.replace(tmp, p)
+        swap(tmp, p)
     return jsonify(ok=True, rev=rev)
 
 
@@ -1655,7 +1676,7 @@ def notebook_add():
         tmp = p.with_name(p.name + ".part")
         tmp.write_bytes(data)
         try:
-            os.replace(tmp, p)
+            swap(tmp, p)
         except OSError:
             tmp.unlink()
             return bad("The notebook is open in another program. Close it there and try again.", 409)
@@ -1697,7 +1718,7 @@ def note_save():
         p.parent.mkdir(exist_ok=True)
         tmp = p.with_name(p.name + ".tmp")
         tmp.write_bytes(text.encode("utf-8"))
-        os.replace(tmp, p)
+        swap(tmp, p)
         return jsonify(ok=True, rev=read_note(p)[1])
 
 

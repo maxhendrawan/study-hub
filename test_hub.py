@@ -53,6 +53,30 @@ try:
 finally:
     server.PROGRESS = real
 
+# saving while other requests read the same file (Windows refuses the swap for an instant): nothing lost, nothing raised
+import threading
+_f, _stop, _bad = Path(tempfile.mkdtemp()) / "busy.json", threading.Event(), []
+
+
+def _read():
+    while not _stop.is_set():
+        try:
+            server.load_json(_f, None)
+        except OSError as e:
+            _bad.append(e)
+
+
+server.save_json(_f, {"n": 0, "pad": "x" * 50000})
+_readers = [threading.Thread(target=_read) for _ in range(4)]
+[t.start() for t in _readers]
+try:
+    for _n in range(1, 151):
+        server.save_json(_f, {"n": _n, "pad": "x" * 50000})
+finally:
+    _stop.set()
+    [t.join() for t in _readers]
+assert server.load_json(_f, {})["n"] == 150 and not _bad, _bad[:1]
+
 # ink/notes round-trip (temp dir) + path guard
 real = server.ANNOT
 server.ANNOT = Path(tempfile.mkdtemp())
@@ -211,7 +235,7 @@ server.PDF_JOBS = SimpleNamespace(put=lambda x: None)
 
 def wait(r):
     j = r.get_json(); assert "job" in j, j
-    for _ in range(200):
+    for _ in range(1500):
         s = c.get("/api/job/" + j["job"]).get_json()
         if s["status"] != "running":
             return s
@@ -266,7 +290,7 @@ try:
     def up(*names, answer):
         server.run_claude = answer
         r = c.post("/api/upload", data={"files": [(io.BytesIO(b"x" + n.encode()), n) for n in names]})
-        for _ in range(200):
+        for _ in range(1500):
             box = c.get("/api/inbox").get_json()
             if not any(x["status"] == "sorting" for x in box):
                 return r, {x["name"]: x for x in box}

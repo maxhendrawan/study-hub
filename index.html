@@ -200,7 +200,12 @@ function go(t, path, page) {  // browser Back works too
   if (was?.t !== t || was?.path !== path) history[was ? 'pushState' : 'replaceState'](s, '');
 }
 addEventListener('popstate', e => { const s = e.state || {t: 'home'}; go.quiet = true; if (s.t === 'practice') { leaveSet(); s.path ? openSet(...s.path.split('|')) : showTab(s.t); } else s.path ? openFile(s.t, s.path) : showTab(s.t); go.quiet = false; });
-function show(id) { document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== id); }
+// motion made here rather than in style.css: content that is swapped in place, and things removed from the page
+const calm = matchMedia('(prefers-reduced-motion: reduce)'), EASE = 'cubic-bezier(.23,1,.32,1)';
+const enter = (sel, x = 0, y = 6) => document.body.classList.contains('motion') && document.querySelectorAll(sel).forEach(el =>
+  el.animate([{opacity: 0, transform: calm.matches ? 'none' : `translate(${x}px,${y}px)`}, {opacity: 1, transform: 'none'}], {duration: 200, easing: EASE}));
+const leave = (el, to) => { el.inert = true; el.animate([{}, {opacity: 0, transform: calm.matches ? 'none' : to}], {duration: 180, easing: EASE}).onfinish = () => el.remove(); };
+function show(id) { document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== id); enter('#' + id); }
 function showTab(t) {
   if (t !== 'practice' && !isCourse(t) && !['home', 'inbox', 'plan', 'settings'].includes(t)) t = 'home';
   if (viewing()) closeFile();
@@ -220,13 +225,13 @@ async function refreshMat() { MAT = await j('/api/materials').catch(() => MAT); 
 // long Claude work: a small card that stays while you do something else
 async function runJob(label, r, done) {
   if (r.error) return toast(r.error, 4000);
-  const text = h('span', {}), card = h('div', {class: 'job'}, text), close = () => h('button', {class: 'plain', onclick: () => card.remove()}, 'Close');
+  const text = h('span', {}), card = h('div', {class: 'job'}, text), close = () => h('button', {class: 'plain', onclick: () => leave(card, 'translateY(8px)')}, 'Close');
   $('#jobs').append(card); const stop = ticker(text, label); let s;
   do { await new Promise(f => setTimeout(f, 2500)); s = await j('/api/job/' + r.job).catch(() => ({status: 'running'})); } while (s.status === 'running');
   stop();
   if (s.status !== 'done') { text.textContent = s.error; text.className = 'err'; return card.append(close()); }
   card.remove(); done(s, (msg, label, act) => { const c2 = h('div', {class: 'job'}, h('span', {}, msg), label ? h('button', {class: 'primary', onclick: () => { c2.remove(); act(); }}, label) : null,
-    h('button', {class: 'plain', onclick: () => c2.remove()}, 'Close')); $('#jobs').append(c2); });
+    h('button', {class: 'plain', onclick: () => leave(c2, 'translateY(8px)')}, 'Close')); $('#jobs').append(c2); });
 }
 
 // ---------- find: file names at once, then text inside notes and summaries ----------
@@ -318,7 +323,7 @@ function renderList() {
   $('#view-list').replaceChildren(h('div', {class: 'wrap'}, h('h1', {}, c.name),
     pins.length || rec.length ? h('div', {class: 'pins'}, pins.map(p => h('button', {title: p, onclick: () => openFile(tab, p)}, icon('pin'), h('span', {}, stem(p)))),
       rec.map(r => h('button', {title: r.path, onclick: () => openFile(tab, r.path)}, h('span', {}, stem(r.path) + (catOf(r.path) === 'My summaries' ? ', summary' : r.count ? `, p. ${r.page}` : ''))))) : null,
-    h('div', {class: 'tabs'}, Object.keys(body).map(t => h('button', {class: t === T ? 'on' : '', 'aria-current': t === T ? 'true' : null, onclick: () => { CT.tab[tab] = t; renderList(); }}, t))), body[T]()));
+    h('div', {class: 'tabs'}, Object.keys(body).map(t => h('button', {class: t === T ? 'on' : '', 'aria-current': t === T ? 'true' : null, onclick: () => { CT.tab[tab] = t; renderList(); enter('#view-list .tabs ~ *'); }}, t))), body[T]()));
 }
 async function newNote(e) {
   e.preventDefault(); const f = new FormData(e.target), typed = f.get('paper') === 'typed', code = tab;
@@ -1227,7 +1232,10 @@ function openSet(course, id, qid) {
   const qs = PRAC[course]?.sets.find(s => s.id === id)?.questions; if (!qs?.length) { leaveSet(); return showTab('practice'); }
   leaveSet(); Object.assign(P, {course, set: id, q: qid || (qs.find(q => best(q.id) == null) || qs[0]).id}); showTab('practice');
 }
-function goQ(id) { $('#topics')?.close(); P.q = id; resetAnswer(); renderPractice(); $('.pmain').scrollTop = 0; }
+function goQ(id) {
+  const at = i => curSet().questions.findIndex(q => q.id === i), way = Math.sign(at(id) - at(P.q));
+  $('#topics')?.close(); P.q = id; resetAnswer(); renderPractice(); $('.pmain').scrollTop = 0; enter('.pbody', way * 20, 0);
+}
 function renderPractice() { if (tab === 'practice') P.set && curSet() ? renderQuestion() : renderSets(); }
 
 // ---------- practice, screen 1: choose a set ----------
@@ -1248,7 +1256,7 @@ function renderSets() {
       h('textarea', {rows: 3, 'aria-label': 'What should the questions cover?', placeholder: 'What should they cover? Leave empty for your weak topics.', value: GEN.req, oninput: e => GEN.req = e.target.value}),
       h('div', {class: 'line', style: 'margin:0'}, h('select', {'aria-label': 'How many', onchange: e => GEN.count = e.target.value}, ['3', '5', '8'].map(n => h('option', {value: n, selected: n === GEN.count}, n + ' questions'))),
         h('button', {class: 'primary', disabled: !!GEN.busy}, GEN.busy ? 'Making questions' : `Make for ${code}`), h('button', {type: 'button', class: 'plain', onclick: () => make(false)}, 'Cancel'))) : null,
-    h('div', {class: 'tabs'}, COURSES.map(c => h('button', {class: c.code === code ? 'on' : '', 'aria-current': c.code === code ? 'true' : null, onclick: () => { P.course = c.code; renderPractice(); updCtx(); }}, dot(c.code), ' ' + c.code))),
+    h('div', {class: 'tabs'}, COURSES.map(c => h('button', {class: c.code === code ? 'on' : '', 'aria-current': c.code === code ? 'true' : null, onclick: () => { P.course = c.code; renderPractice(); updCtx(); enter('#view-practice .tabs ~ *'); }}, dot(c.code), ' ' + c.code))),
     weak.length ? h('section', {class: 'part', style: 'margin-top:24px'}, h('h2', {}, 'Work on these'), h('div', {class: 'acts'}, weak.map(t => h('button', {title: 'Make questions on this', onclick: () => { GEN.req = t; make(true); v.scrollTop = 0; }}, t)))) : null,
     sets.length ? groups.map(g => h('section', {class: 'part', style: 'margin-top:24px'}, h('h2', {}, g), sets.filter(s => setGroup(s) === g).map(row))) : h('p', {class: 'muted', style: 'padding:24px 0'}, 'No questions yet. Press Make questions to get some.')));
   v.scrollTop = y;
@@ -1319,8 +1327,8 @@ async function toLaptop(path, page) {
 }
 function syncNote() {
   const grid = $('#view-practice .practice'); if (!grid) return;
-  let pane = grid.querySelector('.npane');
-  if (!P.note) { pane?.remove(); grid.querySelector('.ngrip')?.remove(); grid.classList.remove('note-on'); return; }
+  let pane = grid.querySelector('.npane:not(.out)');
+  if (!P.note) { if (pane) { pane.style.width = pane.offsetWidth + 'px'; pane.classList.add('out'); leave(pane, 'translateX(24px)'); } grid.querySelector('.ngrip')?.remove(); grid.classList.remove('note-on'); return; }
   grid.classList.add('note-on');
     if (!pane) {
     const page = () => +pane.querySelector('iframe').contentDocument?.querySelector('#pnum')?.value || P.note.page;  // where they scrolled to
@@ -1329,7 +1337,7 @@ function syncNote() {
         LAPTOP ? null : h('button', {title: 'Show the page you are on in the hub on the laptop', onclick: () => toLaptop(P.note.path, page())}, 'On laptop'),
         h('button', {title: 'Close the notes', onclick: () => { P.note = null; syncNote(); }}, '✕')),
       h('iframe', {title: 'Lecture notes'}));
-    grid.append(h('div', {class: 'ngrip', title: 'Drag to resize', onpointerdown: noteDrag}), pane);
+    grid.append(h('div', {class: 'ngrip', title: 'Drag to resize', onpointerdown: noteDrag}), pane); enter('.npane:not(.out)', 24, 0);
   }
   pane.querySelector('.nname').textContent = refLabel(P.note);
   const f = pane.querySelector('iframe'), want = P.note.path + '#' + P.note.page + '#' + P.note.t;
@@ -1384,6 +1392,7 @@ if (LAPTOP && !EMBED) {  // "On laptop" from the iPad: follow the server's lates
     if (c) { openFile(c.code, r.path, r.page); toast('Opened from iPad', 2500); }
   }, 2000);
 }
+if (!EMBED) requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('motion')));
 </script>
 </body>
 </html>

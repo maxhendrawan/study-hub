@@ -269,4 +269,44 @@ body.work #view-practice{overflow:hidden}body.work #top .find{display:none}body.
  #top{padding:8px 10px}#top button .t{display:none}#vname{display:none}#bar button{padding:0 9px}#prev,#next{display:none!important}
  .row{flex-wrap:wrap}.row>.grow{flex:1 1 60%}
 }
+/* ---------- motion: panels leave the way they came. body.motion is set after loading, so nothing slides in at start-up ---------- */
+:root{--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1)}
+@media(prefers-reduced-motion:no-preference){
+ button,summary{transition:transform .14s var(--ease-out),background-color .15s ease,border-color .15s ease}
+ button:active:not(:disabled),.pop>summary:active{transform:scale(.96)}
+ #side button:active,.pset:active,.row button:active,.pins button:active,.hits button:active,.dl button:active,.resume:active,.choice:active:not(:disabled),.dropzone:active,#cards button:active{transform:scale(.985)}
+ summary::before{transition:rotate .2s var(--ease-out)}
+ #toast{transform:translate(-50%,10px);transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}#toast.show{transform:translate(-50%,0)}
+ /* side panels. While closing they float, so the page behind takes the space at once */
+ .motion #side,.motion #chat{transition:transform .26s var(--ease-drawer),display .26s allow-discrete}
+ .motion.fold #side{position:fixed;inset:0 auto 0 0;z-index:20;background:var(--desk);transform:translateX(-100%)}
+ .motion:not(.chat-open) #chat{position:fixed;inset:0 0 0 auto;transform:translateX(100%)}
+ .motion #notepane{transition:transform .2s var(--ease-out),opacity .2s var(--ease-out),display .2s allow-discrete}
+ #view-course{position:relative}.motion #notepane[hidden]{position:absolute;inset:0 0 0 auto;opacity:0;transform:translateX(24px)}
+ #shade{position:fixed;inset:0;background:#0006;z-index:19;opacity:0}.motion #shade{transition:opacity .26s ease,display .26s allow-discrete}body:not(.fold) #shade{opacity:1}
+ /* small menus grow out of their button */
+ .motion #more,.motion .hits{transition:transform .15s var(--ease-out),opacity .15s var(--ease-out),display .15s allow-discrete;transform-origin:100% 100%}
+ .motion .hits{transform-origin:50% 0}.motion #more[hidden],.motion .hits[hidden]{opacity:0;transform:scale(.96)}
+ .pop{transition:z-index 0s .12s}.pop[open]{z-index:7;transition:none}.pop[open]>div{transform-origin:100% 0;animation:grow .15s var(--ease-out)}
+ .pop::details-content{opacity:0;transition:opacity .12s var(--ease-out),content-visibility .12s allow-discrete}.pop[open]::details-content{opacity:1}
+ #topics{opacity:0;transform:scale(.97);transition:transform .2s var(--ease-out),opacity .2s var(--ease-out),display .2s allow-discrete,overlay .2s allow-discrete}#topics[open]{opacity:1;transform:none}
+ #topics::backdrop{opacity:0;transition:opacity .2s ease,display .2s allow-discrete,overlay .2s allow-discrete}#topics[open]::backdrop{opacity:1}
+ .job,.msg{transition:transform .22s var(--ease-out),opacity .22s var(--ease-out)}
+ @starting-style{
+  .motion:not(.fold) #side{transform:translateX(-100%)}.motion.chat-open #chat{transform:translateX(100%)}
+  .motion:not(.fold) #shade{opacity:0}
+  .motion #notepane:not([hidden]){opacity:0;transform:translateX(24px)}
+  .motion #more:not([hidden]),.motion .hits:not([hidden]){opacity:0;transform:scale(.96)}
+  #topics[open]{opacity:0;transform:scale(.97)}#topics[open]::backdrop{opacity:0}
+  .job,.chat-open .msg{opacity:0;transform:translateY(8px)}
+ }
+ /* folding sections open to their real height where the browser can do it, else at once */
+ @supports(interpolate-size:allow-keywords){
+  details:not(.pop){interpolate-size:allow-keywords}
+  details:not(.pop)::details-content{height:0;opacity:0;overflow:clip;overflow-clip-margin:6px;transition:height .22s var(--ease-out),opacity .22s var(--ease-out),content-visibility .22s allow-discrete}
+  details:not(.pop)[open]::details-content{height:auto;opacity:1}
+ }
+}
+@keyframes grow{from{transform:scale(.96)}}
+.practice{position:relative}.npane.out{position:absolute;inset:0 0 0 auto;z-index:5;background:var(--bg)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
