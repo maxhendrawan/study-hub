@@ -1,0 +1,10 @@
+# your own files: never commit these
+/data/
+/courses/
+/backups/
+/converted/
+/tmp/
+
+__pycache__/
+.venv/
+.env

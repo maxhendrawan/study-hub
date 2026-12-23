@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Hub</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;750&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="/style.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+</head>
+<body>
+<svg hidden><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 9v11h12V9"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16l1 9v5H3v-5zM3 14h5l1 3h6l1-3h5"/></symbol>
+<symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4"/></symbol><symbol id="i-plan" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/></symbol>
+<symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="i-hl" viewBox="0 0 24 24"><path d="M8 14 16 4l4 3-8 10zM8 14l4 3-2 3H5zM3 22h18"/></symbol><symbol id="i-erase" viewBox="0 0 24 24"><path d="M8 20 3 15 14 4l7 7-9 9zM9 9l7 7M8 20h13"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10H9"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 4H7l3-4zM12 14v7"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM9 10h7M9 14h7M9 18h4"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path stroke-dasharray="4 3" d="M4 5h16v14H4z"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></symbol>
+</defs></svg>
+<nav id="side" aria-label="Main"></nav><div id="shade"></div>
+<main>
+  <header id="top">
+    <button id="burger" class="plain" aria-label="Show or hide the sidebar" title="Sidebar (M)"><svg class="i"><use href="#i-menu"/></svg></button>
+    <button id="back" class="plain" hidden></button><span id="vname"></span>
+    <div class="find"><input id="search" type="search" autocomplete="off" placeholder="Search files and notes" aria-label="Search files and notes"><div class="hits" hidden></div></div>
+    <details id="qnotes" class="pop" hidden></details>
+    <button id="noteBtn" title="Typed notes" hidden><svg class="i"><use href="#i-note"/></svg><span class="t">Notes</span></button>
+    <button id="chatBtn" title="Ask Claude"><svg class="i"><use href="#i-chat"/></svg><span class="t">Tutor</span></button>
+  </header>
+  <section id="view-home" class="view" hidden></section>
+  <section id="view-inbox" class="view" hidden></section>
+  <section id="view-plan" class="view" hidden></section>
+  <section id="view-settings" class="view" hidden></section>
+  <section id="view-practice" class="view" hidden></section>
+  <section id="view-list" class="view" hidden></section>
+  <section id="view-course" class="view" hidden>
+    <div id="viewer">
+      <div id="vbody"></div>
+      <div id="bar">
+        <span id="pdfctl" hidden>
+          <button class="tool" data-tool="pen" title="Pen (P). Hold Shift for a straight line" aria-label="Pen"><svg class="i"><use href="#i-pen"/></svg><span class="t">Pen</span></button>
+          <button class="tool" data-tool="hl" title="Highlighter (H)" aria-label="Highlight"><svg class="i"><use href="#i-hl"/></svg><span class="t">Highlight</span></button>
+          <button class="tool" data-tool="erase" title="Eraser (E)" aria-label="Erase"><svg class="i"><use href="#i-erase"/></svg><span class="t">Erase</span></button>
+          <input type="color" id="acol" title="Ink colour" aria-label="Ink colour">
+          <button id="aundo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
+          <button id="prev" title="Previous page (left arrow)" aria-label="Previous page">‹</button><input id="pnum" inputmode="numeric" aria-label="Page"><span class="muted">/ <span id="pcount"></span></span><button id="next" title="Next page (right arrow)" aria-label="Next page">›</button>
+          <button class="tool" data-tool="box" title="Draw a box and ask about it (B)" aria-label="Ask about a part of the page"><svg class="i"><use href="#i-box"/></svg><span class="t">Ask</span></button>
+        </span>
+        <button id="moreBtn" aria-expanded="false">More</button>
+        <div id="more" hidden>
+          <button id="pinBtn">Pin to course page</button>
+          <button id="sumBtn">Summarise</button>
+          <button id="tidyBtn">Tidy my notes</button>
+          <button class="tool pdfonly" data-tool="note" title="Sticky note (N)">Sticky note</button>
+          <button id="ahide" class="pdfonly">Hide ink</button>
+          <button id="addPages">Add 5 pages</button>
+          <div class="zoom pdfonly"><button id="zout" aria-label="Zoom out">−</button><span id="zval"></span><button id="zin" aria-label="Zoom in">+</button><button id="zfit">Fit</button></div>
+          <button id="openWin" hidden>Open in Windows</button>
+        </div>
+      </div>
+    </div>
+    <aside id="notepane" hidden aria-label="Typed notes">
+      <div class="acts"><h2 style="margin:0 auto 0 0">Notes</h2><button id="nlink" class="plain" title="Add a link to this page">Link page</button><button id="nview" class="plain">Preview</button><button id="nclose" class="plain">Close</button></div>
+      <div id="nclash" hidden>These notes changed on another device.<div class="line"><button id="ntheirs">Use the other version</button><button id="nmine">Keep mine</button></div></div>
+      <textarea id="ntext" placeholder="Type here. $x^2$ becomes maths." aria-label="Typed notes"></textarea><div id="nprev" class="md" hidden></div>
+      <span id="nstate" class="muted" role="status"></span>
+    </aside>
+  </section>
+</main>
+<aside id="chat" aria-label="Tutor">
+  <div id="cgrip" title="Drag to resize"></div>
+  <div class="chead"><b>Tutor</b><button id="newChat" class="plain">New</button><button id="closeChat" class="plain" title="Close (Esc)">Close</button></div>
+  <div id="cctx"></div>
+  <div id="msgs"></div>
+  <div class="cfoot">
+    <div id="cattach" class="thumbs"></div>
+    <label class="crow2" id="hintL" style="gap:8px" hidden><input type="checkbox" id="hints" checked> Hints first, no full answer</label>
+    <textarea id="cq" placeholder="Ask about this page" aria-label="Ask the tutor" title="Ctrl+Enter sends. Ctrl+V pastes a picture."></textarea>
+    <div class="crow2"><details id="cmore"><summary>More</summary>
+      <label><input type="checkbox" id="wholePage"> Send a picture of the page</label>
+      <select id="animUpd" aria-label="Where the animation goes"></select><button id="animBtn" style="margin-top:8px" title="Takes a few minutes">Make animation</button></details>
+      <span class="sp"></span><button type="button" onclick="this.nextElementSibling.click()">Add image</button><input type="file" id="cfile" accept="image/*" multiple hidden>
+      <button id="askBtn" class="primary">Ask</button></div>
+    <span class="muted" id="cnote"></span>
+  </div>
+</aside>
+<div id="jobs" role="status"></div>
+<input type="file" id="addInput" multiple hidden accept=".pdf,.pptx,.ppt,.docx,.doc,.md,.png,.jpg,.jpeg">
+
+<script type="module">
+import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';
+
+const $ = s => document.querySelector(s);
+function h(tag, a = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(a || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else if (k === 'value') e.value = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(9)) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const fileUrl = p => '/f/' + p.split('/').map(encodeURIComponent).join('/');
+const icon = n => h('span', {style: 'display:contents', html: `<svg class="i"><use href="#i-${n}"/></svg>`});
+const stem = p => p.split('/').pop().replace(/\.[^.]+$/, '');
+const base = p => p.split('/').pop();
+const dirOf = p => p.split('/').slice(0, -1).join('/');
+const postJSON = (u, b) => fetch(u, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)})
+  .then(async r => { try { return await r.json(); } catch { return {error: `HTTP ${r.status}`}; } });
+const store = {get(k) { try { return JSON.parse(localStorage.getItem('fh-' + k)); } catch { return null; } },
+               set(k, v) { try { localStorage.setItem('fh-' + k, JSON.stringify(v)); } catch {} }};
+const readImg = f => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(f); });
+function ticker(el, label) {  // spinner + elapsed seconds; returns stop()
+  const t0 = Date.now(); const draw = () => { el.replaceChildren(h('span', {class: 'spin'}), `${label} ${Math.round((Date.now() - t0) / 1000)}s`); };
+  draw(); const id = setInterval(draw, 1000); return () => clearInterval(id);
+}
+
+// ---------- markdown + KaTeX ----------
+marked.setOptions({gfm: true});
+const MATH_RE = /(```[\s\S]*?```|`[^`\n]+`)|\\\$|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?!\s)([^$\n]+?)(?<!\s)\$/g;
+function md(src, dir) {
+  const math = [];
+  src = (src || '').replace(MATH_RE, (m, code, d1, d2, i1, i2) => {
+    if (code) return code;
+    if (m === '\\$') return '&#36;';
+    math.push([d1 ?? d2 ?? i1 ?? i2, d1 != null || d2 != null]);
+    return `KXMATH${math.length - 1}KX`;
+  });
+  let html = marked.parse(src).replace(/KXMATH(\d+)KX/g, (_, i) =>
+    katex.renderToString(math[i][0], {displayMode: math[i][1], throwOnError: false}));
+  const t = document.createElement('template'); t.innerHTML = html;
+  // notes can come from Canvas or other people: show them, never run them
+  t.content.querySelectorAll('script,style,iframe,object,embed,form,link,meta,base').forEach(e => e.remove());
+  t.content.querySelectorAll('*').forEach(e => { for (const a of [...e.attributes])
+    if (/^on|^srcdoc$/i.test(a.name) || (/^(href|src|xlink:href|action|formaction)$/i.test(a.name) && /^[\s\0-\x1f]*(javascript|vbscript|data:text)/i.test(a.value))) e.removeAttribute(a.name); });
+  if (dir != null) {  // images relative to the md file
+    t.content.querySelectorAll('img').forEach(img => {
+      const s = img.getAttribute('src');
+      if (s && !/^(https?:|data:|\/)/.test(s)) img.src = new URL(s, location.origin + fileUrl(dir) + '/').href;
+    });
+  }
+  return t.innerHTML;
+}
+
+// ---------- data ----------
+let COURSES = [], MAT = {}, PLAN = {tasks: [], events: [], slots: {}}, PRAC = {};
+let ST = {ticks: {}, notes: {}, edits: {}, custom: [], attempts: [], pins: [], recent: []};
+let tab = 'home', cur = null, WANT = null;  // WANT = {path, page} to jump to once that PDF loads
+const URLP = new URLSearchParams(location.search), EMBED = URLP.has('embed');  // embed = notes pane inside Practice
+const LAPTOP = ['127.0.0.1', 'localhost'].includes(location.hostname);
+if (EMBED) document.body.classList.add('embed');
+const courseOf = path => COURSES.find(c => path?.startsWith(c.folder + '/'));
+const CATS = ['Lecture slides', 'My summaries', 'My notes', 'Tutorials', 'Past papers / tests', 'Homework / assignments', 'Practice sets', 'Interactive explainers', 'Other'];
+const SLOTN = {M: 'Morning', A: 'Afternoon', E: 'Evening'};
+const color = code => COURSES.find(c => c.code === code)?.color || 'var(--line)';
+const codeOfPath = p => COURSES.find(c => p.startsWith(c.folder + '/'))?.code;
+const fmtDay = d => new Date(d + 'T00:00').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+const isoDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const textOf = t => ST.edits[t.id] ?? t.text;
+const save = () => postJSON('/state', {ticks: ST.ticks, notes: ST.notes, edits: ST.edits, custom: ST.custom});
+
+// ---------- moving around ----------
+let SEMS = {current: '', semesters: []}, CNEW = {files: [], errors: {}}, BOX = [], AGENDA = {due: [], news: [], tests: []};
+const j = u => fetch(u).then(r => r.json());
+const isCourse = t => COURSES.some(c => c.code === t);
+const viewing = () => !$('#view-course').hidden;
+const today = () => isoDay(new Date());
+const PLACES = {lectures: 'Lectures', tutorials: 'Tutorials', assignments: 'Assignments', past_papers: 'Past papers', exercise: 'Practice', notes: 'Notes', other: 'Other'};
+const dot = code => h('span', {class: 'dot', style: `--c:${color(code)}`});
+const narrow = () => innerWidth <= 900;
+function setFold(off, keep) { document.body.classList.toggle('fold', off); if (keep && !narrow()) store.set('fold', off); setTimeout(() => fit && applyScale(), 30); }
+const toggleMenu = () => setFold(!document.body.classList.contains('fold'), true);
+$('#burger').onclick = toggleMenu; $('#shade').onclick = () => setFold(true);
+const working = () => tab === 'practice' && !!P.set;  // inside a question set, not on the list of sets
+const autoFold = () => { document.body.classList.toggle('work', working()); setFold(narrow() || !!store.get('fold') || working() || (viewing() && innerWidth < 1250)); };
+
+function buildSide() {
+  const soon = new Date(Date.now() + 864e5), lim = isoDay(soon);
+  const badge = {inbox: BOX.filter(x => x.status !== 'filed').length + CNEW.files.length,
+    plan: AGENDA.due.filter(d => !d.done && d.at.slice(0, 10) <= lim).length + AGENDA.tests.filter(t => t.from <= lim).length};
+  const item = (t, label, ic) => h('button', {class: 'plain' + (tab === t ? ' on' : ''), 'aria-current': tab === t ? 'page' : null, onclick: () => { if (t === 'practice') leaveSet(); showTab(t); }}, ic, label, badge[t] ? h('span', {class: 'n'}, badge[t]) : null);
+  $('#side').replaceChildren(
+    h('select', {'aria-label': 'Semester', onchange: e => switchSem(e.target.value)}, SEMS.semesters.map(s => h('option', {value: s.id, selected: s.id === SEMS.current}, s.name))), h('hr'),
+    item('home', 'Home', icon('home')), item('inbox', 'Inbox', icon('inbox')), item('practice', 'Practice', icon('pen')), item('plan', 'Plan', icon('plan')), h('hr'),
+    ...COURSES.map(c => { const b = item(c.code, c.code, dot(c.code)); b.title = c.name; return b; }),
+    h('button', {class: 'end', onclick: () => $('#addInput').click()}, icon('add'), 'Add files'), item('settings', 'Settings', icon('set')));
+}
+async function switchSem(id) { const r = await postJSON('/api/semester/current', {id}); r.error ? toast(r.error, 3000) : location.assign('/'); }
+function go(t, path, page) {  // browser Back works too
+  if (EMBED || go.quiet) return; const s = {t, path, page}, was = history.state;
+  if (was?.t !== t || was?.path !== path) history[was ? 'pushState' : 'replaceState'](s, '');
+}
+addEventListener('popstate', e => { const s = e.state || {t: 'home'}; go.quiet = true; if (s.t === 'practice') { leaveSet(); s.path ? openSet(...s.path.split('|')) : showTab(s.t); } else s.path ? openFile(s.t, s.path) : showTab(s.t); go.quiet = false; });
+function show(id) { document.querySelectorAll('.view').forEach(v => v.hidden = v.id !== id); }
+function showTab(t) {
+  if (t !== 'practice' && !isCourse(t) && !['home', 'inbox', 'plan', 'settings'].includes(t)) t = 'home';
+  if (viewing()) closeFile();
+  tab = t; show(isCourse(t) ? 'view-list' : 'view-' + t); go(t, working() ? P.course + '|' + P.set : undefined);
+  $('#back').hidden = $('#noteBtn').hidden = $('#qnotes').hidden = true; $('#vname').textContent = '';
+  $('#top .find').style.visibility = t === 'home' ? 'hidden' : '';
+  autoFold(); buildSide(); render(); updCtx(); renderAttach();
+  if (t === 'practice' && !P.set) loadPrac(); if (t === 'inbox') loadInbox(); if (t === 'settings') loadSettings();
+}
+function render() {
+  if (isCourse(tab)) return viewing() ? null : renderList();
+  ({home: renderHome, inbox: renderInbox, plan: renderPlan, practice: renderPractice, settings: renderSettings})[tab]?.();
+}
+function closeFile() { noteClose(); clearViewer(); }
+async function refreshMat() { MAT = await j('/api/materials').catch(() => MAT); renderList(); fillAnimUpd(); }
+
+// long Claude work: a small card that stays while you do something else
+async function runJob(label, r, done) {
+  if (r.error) return toast(r.error, 4000);
+  const text = h('span', {}), card = h('div', {class: 'job'}, text), close = () => h('button', {class: 'plain', onclick: () => card.remove()}, 'Close');
+  $('#jobs').append(card); const stop = ticker(text, label); let s;
+  do { await new Promise(f => setTimeout(f, 2500)); s = await j('/api/job/' + r.job).catch(() => ({status: 'running'})); } while (s.status === 'running');
+  stop();
+  if (s.status !== 'done') { text.textContent = s.error; text.className = 'err'; return card.append(close()); }
+  card.remove(); done(s, (msg, label, act) => { const c2 = h('div', {class: 'job'}, h('span', {}, msg), label ? h('button', {class: 'primary', onclick: () => { c2.remove(); act(); }}, label) : null,
+    h('button', {class: 'plain', onclick: () => c2.remove()}, 'Close')); $('#jobs').append(c2); });
+}
+
+// ---------- find: file names at once, then text inside notes and summaries ----------
+function finder(input, box) {
+  let t, seq = 0;
+  const hit = (path, sub) => h('button', {type: 'button', onclick: () => { box.hidden = true; input.value = ''; openFile(codeOfPath(path), path); }}, stem(path), h('span', {}, sub));
+  input.oninput = () => {
+    clearTimeout(t); const q = input.value.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean), me = ++seq;
+    if (!words.length) return box.hidden = true;
+    const names = COURSES.flatMap(c => (MAT[c.code] || []).filter(e => words.every(w => (c.code + ' ' + e.path.slice(c.folder.length)).toLowerCase().includes(w))).map(e => [e.path, `${c.code}, ${e.cat.toLowerCase()}`])).slice(0, 7);
+    box.replaceChildren(...names.map(n => hit(...n))); box.hidden = !names.length;
+    t = setTimeout(async () => {
+      const more = await j('/api/search?q=' + encodeURIComponent(q)).catch(() => []); if (me !== seq) return;
+      const add = more.filter(m => !names.some(n => stem(n[0]) === stem(m.path))).slice(0, 5);
+      box.append(...add.map(m => hit(m.path, m.line)));
+      if (!box.children.length && input.id === 'search') box.append(h('p', {class: 'muted', style: 'padding:8px'}, 'Nothing found'));
+      box.hidden = !box.children.length;
+    }, 250);
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') { box.hidden = true; e.stopPropagation(); } if (e.key === 'Enter' && input.id === 'search') box.querySelector('button')?.click(); });
+  document.addEventListener('pointerdown', e => { if (!box.contains(e.target) && e.target !== input) box.hidden = true; });
+}
+finder($('#search'), $('#top .hits'));
+
+// ---------- home ----------
+function renderHome() {
+  const hr = new Date().getHours(), last = ST.recent.find(r => codeOfPath(r.path));
+  const input = h('input', {id: 'hq', autocomplete: 'off', placeholder: 'Find a file or ask Claude', 'aria-label': 'Find a file or ask Claude'}), hits = h('div', {class: 'hits', hidden: true});
+  const send = e => { e.preventDefault(); const q = input.value.trim(); if (!q) return input.focus(); input.value = ''; hits.hidden = true; openChat(); $('#cq').value = q; ask(); };
+  $('#view-home').replaceChildren(h('div', {class: 'wrap'},
+    h('h1', {}, hr < 5 ? 'Good evening' : hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'),
+    h('form', {id: 'hf', onsubmit: send}, h('div', {class: 'find'}, input, hits), h('button', {class: 'primary'}, 'Ask')),
+    last ? h('button', {class: 'resume', onclick: () => openFile(codeOfPath(last.path), last.path)},
+      h('img', {src: `/api/thumb?path=${encodeURIComponent(last.path)}&page=${last.page || 1}`, alt: '', onerror: e => e.target.remove()}),
+      h('span', {class: 'grow'}, h('b', {}, stem(last.path)), h('span', {class: 'muted'}, codeOfPath(last.path) + (last.count ? `, page ${last.page} of ${last.count}` : ''))), h('span', {class: 'goes'}, 'Continue')) : h('div', {style: 'height:32px'}),
+    h('h2', {}, 'Courses'),
+    COURSES.length ? h('div', {id: 'cards'}, COURSES.map(c => { const n = CNEW.files.filter(f => f.course === c.code).length;
+      return h('button', {onclick: () => showTab(c.code)}, dot(c.code), h('span', {class: 'muted'}, c.code), n ? h('span', {class: 'soon'}, n + ' new') : h('span'), h('b', {}, c.name)); }))
+      : h('button', {class: 'primary', onclick: () => showTab('settings')}, 'Add your first course')));
+  finder(input, hits);
+}
+
+// ---------- course page ----------
+const CT = {tab: {}, open: new Set()};
+const LTITLE = /^(?:[a-z]{2,6} ?\d{3,5}[\s_-]+)?(?:lecture|lecrture|lect|lec|note|chapter|week)s?[\s_.-]*\d+[a-z]?(?:[&_-]\d+)?\s*[-–_:.]*\s*|^\d+-/i;
+const pretty = n => n.replace(/\.[^.]+$/, '').replace(LTITLE, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
+const squash = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+function groupLectures(items) {
+  const G = new Map(), loose = [], used = new Set(), kinds = {'Lecture slides': 'Slides', 'My summaries': 'Summary', 'My notes': 'Notes'};
+  for (const e of items) {
+    if (!kinds[e.cat]) continue;
+    if (e.n == null) { if (e.cat === 'Lecture slides') { loose.push(e); used.add(e); } continue; }
+    if (!G.has(e.n)) G.set(e.n, {n: e.n, Slides: [], Summary: [], Notes: [], Animation: []});
+    G.get(e.n)[kinds[e.cat]].push(e); used.add(e);
+  }
+  const list = [...G.values()].sort((a, b) => b.n - a.n);
+  for (const g of list) {
+    const sums = [...new Set(g.Summary.map(e => pretty(e.name)).filter(Boolean))];
+    g.title = sums.join(', ') || g.Slides.map(e => pretty(e.name)).find(Boolean) || 'Lecture ' + g.n;
+    g.hay = squash([...g.Slides, ...g.Summary].map(e => e.name).join(' '));
+  }
+  for (const e of items) if (e.cat === 'Interactive explainers') {
+    const key = squash(e.name.replace(/\.[^.]+$/, '').replace(/walkthrough|explainer|animation/gi, '')), g = key.length > 2 && list.find(g => e.n != null ? g.n === e.n : g.hay.includes(key));
+    if (g) { g.Animation.push(e); used.add(e); }
+  }
+  return {list, loose, used};
+}
+const fileRow = (code, e, ...extra) => h('div', {class: 'row'}, h('button', {class: 'open', title: e.path, onclick: () => openFile(code, e.path)}, stem(e.name)),
+  e.alt.map(a => h('button', {class: 'plain muted', title: 'Open the ' + a.split('.').pop() + ' version', onclick: () => openFile(code, a)}, a.split('.').pop())), extra);
+function renderList() {
+  if (!isCourse(tab) || viewing()) return;
+  const c = COURSES.find(x => x.code === tab), items = MAT[tab] || [], {list, loose, used} = groupLectures(items);
+  const by = (...cats) => items.filter(e => cats.includes(e.cat)), T = CT.tab[tab] ||= 'Lectures';
+  const pins = ST.pins.filter(p => codeOfPath(p) === tab), rec = ST.recent.filter(r => codeOfPath(r.path) === tab && !pins.includes(r.path)).slice(0, 3);
+  const rows = (es, ...x) => es.map(e => fileRow(tab, e, ...x.map(f => f(e)))), none = t => h('p', {class: 'muted', style: 'padding:20px 0'}, t);
+  const body = {
+    Lectures: () => [list.map(g => { const k = tab + g.n;
+      return h('div', {class: 'lec'}, h('span', {class: 'num'}, g.n), h('span', {class: 'nm'}, g.title), h('span', {class: 'acts'}, ['Slides', 'Summary', 'Notes', 'Animation'].filter(x => g[x].length).map(x =>
+        h('button', {class: 'plain', 'aria-expanded': g[x].length > 1 ? String(CT.open.has(k + x)) : null, onclick: () => { if (g[x].length === 1) return openFile(tab, g[x][0].path); CT.open.has(k + x) ? CT.open.delete(k + x) : CT.open.add(k + x); renderList(); }}, x + (g[x].length > 1 ? ` (${g[x].length})` : '')))),
+        ['Slides', 'Summary', 'Notes', 'Animation'].some(x => CT.open.has(k + x)) ? h('div', {class: 'sub'}, ['Slides', 'Summary', 'Notes', 'Animation'].filter(x => CT.open.has(k + x)).map(x => rows(g[x]))) : null); }),
+      rows(loose), !list.length && !loose.length ? none('No lectures yet. Get them from the Inbox, or add your own files.') : null],
+    Notes: () => [rows(by('My notes')), h('form', {class: 'line', onsubmit: newNote}, h('input', {name: 'name', required: true, placeholder: 'Name', 'aria-label': 'Name of the new note'}),
+      h('select', {name: 'paper', 'aria-label': 'Kind of note'}, [['lined', 'Lined notebook'], ['grid', 'Grid notebook'], ['blank', 'Blank notebook'], ['typed', 'Typed note']].map(([v, l]) => h('option', {value: v}, l))), h('button', {class: 'primary'}, 'New note'))],
+    Tutorials: () => [rows(by('Tutorials')), by('Tutorials').length ? null : none('No tutorials yet.')],
+    Assignments: () => [rows(by('Homework / assignments'), e => h('button', {onclick: () => { openFile(tab, e.path); openChat(); }}, 'Get help')), by('Homework / assignments').length ? null : none('No assignments yet.')],
+    Practice: () => [PRAC[tab] ? h('div', {class: 'line', style: 'margin:16px 0'}, h('button', {class: 'primary', onclick: () => { const x = tab; leaveSet(); P.course = x; showTab('practice'); }}, 'Practise questions')) : null,
+      by('Past papers / tests').length ? h('h2', {style: 'margin-top:20px'}, 'Past papers') : null, rows(by('Past papers / tests')), by('Practice sets').length ? h('h2', {style: 'margin-top:28px'}, 'Practice files') : null, rows(by('Practice sets'))],
+    More: () => [['My summaries', 'Summaries'], ['Interactive explainers', 'Animations'], ['Other', 'Other files']].map(([cat, t]) => { const es = by(cat).filter(e => !used.has(e)); return es.length ? [h('h2', {style: 'margin-top:24px'}, t), rows(es)] : null; })};
+  $('#view-list').replaceChildren(h('div', {class: 'wrap'}, h('h1', {}, c.name),
+    pins.length || rec.length ? h('div', {class: 'pins'}, pins.map(p => h('button', {title: p, onclick: () => openFile(tab, p)}, icon('pin'), h('span', {}, stem(p)))),
+      rec.map(r => h('button', {title: r.path, onclick: () => openFile(tab, r.path)}, h('span', {}, stem(r.path) + (catOf(r.path) === 'My summaries' ? ', summary' : r.count ? `, p. ${r.page}` : ''))))) : null,
+    h('div', {class: 'tabs'}, Object.keys(body).map(t => h('button', {class: t === T ? 'on' : '', 'aria-current': t === T ? 'true' : null, onclick: () => { CT.tab[tab] = t; renderList(); }}, t))), body[T]()));
+}
+async function newNote(e) {
+  e.preventDefault(); const f = new FormData(e.target), typed = f.get('paper') === 'typed', code = tab;
+  const r = await postJSON(typed ? '/api/note/new' : '/api/notebook', {course: code, name: f.get('name'), paper: f.get('paper')});
+  if (r.error) return toast(r.error, 3000);
+  await refreshMat(); openFile(code, r.path); if (!typed) setTool('pen');
+}
+
+// ---------- inbox ----------
+const PICK = {ids: new Set(), place: {}, edit: null};
+async function loadInbox() {
+  BOX = await j('/api/inbox').catch(() => BOX); if (tab === 'inbox') renderInbox(); buildSide();
+  clearTimeout(loadInbox.t);
+  if (BOX.some(x => x.status === 'sorting')) loadInbox.t = setTimeout(async () => { await loadInbox(); if (!BOX.some(x => x.status === 'sorting')) refreshMat(); }, 2000);
+}
+async function loadCanvas(refresh) {
+  CNEW.busy = true; if (tab === 'inbox') renderInbox();
+  CNEW = await j('/api/canvas/new' + (refresh ? '?refresh=1' : '')).catch(() => ({files: [], errors: {}, failed: true}));
+  if (tab === 'inbox') renderInbox(); if (tab === 'home' && document.activeElement?.id !== 'hq') renderHome(); buildSide();
+}
+async function uploadFiles(files) {
+  files = [...files]; if (!files.length) return;
+  const fd = new FormData(); files.forEach(f => fd.append('files', f)); showTab('inbox'); toast(`Adding ${files.length} file${files.length > 1 ? 's' : ''}`, 1500);
+  const r = await fetch('/api/upload', {method: 'POST', body: fd}).then(x => x.json()).catch(() => ({error: 'Could not add the files. Is the hub still running?'}));
+  if (r.error) toast(r.error, 4000); else if (r.refused?.length) toast(`Cannot add ${r.refused.join(', ')}. Use PDF, Word, PowerPoint, Markdown, PNG or JPEG.`, 6000);
+  loadInbox();
+}
+$('#addInput').onchange = e => { uploadFiles(e.target.files); e.target.value = ''; };
+{ let veil, n = 0; const has = e => [...(e.dataTransfer?.types || [])].includes('Files');
+  addEventListener('dragenter', e => { if (has(e) && !EMBED && !n++) document.body.append(veil = h('div', {id: 'dropveil'}, 'Drop to add')); });
+  addEventListener('dragleave', e => { if (has(e) && n && !--n) veil?.remove(); });
+  addEventListener('dragover', e => has(e) && e.preventDefault());
+  addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); n = 0; veil?.remove(); if (!EMBED) uploadFiles(e.dataTransfer.files); }); }
+const placeSel = (val, on, label) => h('select', {'aria-label': label, onchange: e => on(e.target.value)}, Object.entries(PLACES).map(([v, l]) => h('option', {value: v, selected: v === val}, l)));
+async function boxAct(act, body) {
+  const r = await postJSON('/api/inbox/' + act, body); if (r.error) toast(r.error, 4000);
+  PICK.edit = null; await loadInbox(); refreshMat();
+}
+function renderInbox() {
+  const v = $('#view-inbox'), y = v.scrollTop, opened = new Set([...v.querySelectorAll('details[open]')].map(d => d.dataset.c));
+  const mine = BOX.map(x => {
+    const name = base(x.path), c = x.course;
+    if (PICK.edit === x.id) return h('form', {class: 'row', style: 'flex-wrap:wrap', onsubmit: e => { e.preventDefault(); const f = new FormData(e.target); boxAct('move', {id: x.id, course: f.get('course'), place: f.get('place'), name: f.get('name')}); }},
+      h('input', {name: 'name', value: stem(x.guess || name), 'aria-label': 'File name', style: 'flex:1 1 220px'}),
+      h('select', {name: 'course', 'aria-label': 'Course'}, COURSES.map(k => h('option', {value: k.code, selected: k.code === c}, k.code))),
+      h('select', {name: 'place', 'aria-label': 'Folder'}, Object.entries(PLACES).map(([k, l]) => h('option', {value: k, selected: k === x.place}, l))),
+      h('button', {class: 'primary'}, 'Move'), h('button', {type: 'button', onclick: () => { PICK.edit = null; renderInbox(); }}, 'Cancel'));
+    const guess = x.status === 'unsure' && c && x.place, change = h('button', {onclick: () => { PICK.edit = x.id; renderInbox(); }}, guess || x.status === 'filed' ? 'Change' : 'Choose');
+    return h('div', {class: 'row'}, h('span', {class: 'grow'}, h('b', {}, name), h('span', {class: 'muted'},
+        x.status === 'sorting' ? [h('span', {class: 'spin'}), 'Claude is sorting this'] : x.status === 'filed' ? `Moved to ${c}, ${PLACES[x.place]}` : guess ? `Not sure. Best guess: ${c}, ${PLACES[x.place]}` : x.note || 'Not sorted')),
+      x.status === 'sorting' ? null : h('span', {class: 'acts'}, x.status === 'filed' ? [h('button', {onclick: () => openFile(c, x.path)}, 'Open'), h('button', {onclick: () => boxAct('undo', {id: x.id})}, 'Undo')]
+        : guess ? h('button', {class: 'primary', onclick: () => boxAct('move', {id: x.id, course: c, place: x.place, name: x.guess || name})}, 'Move there') : null, change,
+        h('button', {class: 'plain', title: x.status === 'filed' ? 'Remove from this list. The file stays in its folder.' : 'Move the file to the Recycle Bin', onclick: () => boxAct('remove', {id: x.id})}, x.status === 'filed' ? 'Done' : 'Delete')));
+  });
+  const groups = COURSES.map(c => [c, CNEW.files.filter(f => f.course === c.code)]).filter(([, fs]) => fs.length);
+  const pick = (ids, on) => { ids.forEach(i => on ? PICK.ids.add(i) : PICK.ids.delete(i)); renderInbox(); };
+  const canvas = CNEW.busy ? h('p', {class: 'muted'}, h('span', {class: 'spin'}), 'Checking Canvas') : CNEW.failed ? h('p', {class: 'err'}, 'Canvas did not answer. Try again.')
+    : CNEW.connected === false ? h('div', {class: 'line'}, CNEW.why || 'Canvas is not connected.', h('button', {class: 'primary', onclick: () => showTab('settings')}, 'Add token'))
+    : !groups.length ? h('p', {class: 'muted'}, COURSES.some(c => c.canvas_id) ? 'You have everything.' : 'No course here is linked to Canvas.') : groups.map(([c, fs]) => { const ids = fs.map(f => f.id), all = ids.every(i => PICK.ids.has(i));
+      return h('details', {'data-c': c.code, open: opened.has(c.code) || groups.length === 1}, h('summary', {}, dot(c.code), `${c.code}, ${fs.length} file${fs.length > 1 ? 's' : ''}`),
+        h('div', {class: 'line', style: 'margin:0 0 6px'}, h('button', {onclick: () => pick(ids, !all)}, all ? 'Untick all' : 'Tick all'), h('button', {class: 'plain', title: 'They come back if your teacher changes them', onclick: async () => { await postJSON('/api/canvas/hide', {ids}); pick(ids, false); loadCanvas(); }}, 'Hide all')),
+        fs.map(f => h('div', {class: 'row'}, h('label', {class: 'grow', style: 'display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer'}, h('input', {type: 'checkbox', checked: PICK.ids.has(f.id), onchange: e => pick([f.id], e.target.checked)}),
+          h('span', {}, h('span', {style: 'overflow-wrap:anywhere'}, f.name), h('span', {class: 'muted', style: 'display:block'}, [fmtDay(f.changed.slice(0, 10)), f.update ? 'newer version' : f.have ? 'you have another format' : '', f.opens ? '' : 'opens outside the hub'].filter(Boolean).join(', ')))),
+          placeSel(PICK.place[f.id] || f.place, val => PICK.place[f.id] = val, 'Folder for ' + f.name)))); });
+  const n = CNEW.files.filter(f => PICK.ids.has(f.id)).length;
+  v.replaceChildren(h('div', {class: 'wrap'}, h('h1', {}, 'Inbox'), h('button', {class: 'dropzone', onclick: () => $('#addInput').click()}, narrow() ? 'Choose files to add' : 'Drop files here, or click to choose'),
+    mine.length ? h('section', {class: 'part'}, h('h2', {}, 'Added by you'), mine) : null,
+    h('section', {class: 'part'}, h('div', {class: 'line', style: 'margin:0 0 8px'}, h('h2', {style: 'margin:0 auto 0 0'}, 'New on Canvas'), h('button', {class: 'plain', disabled: !!CNEW.busy, onclick: () => loadCanvas(true)}, 'Refresh')), canvas,
+      Object.entries(CNEW.errors || {}).map(([c, m]) => h('p', {class: 'muted', style: 'margin-top:8px'}, `${c}: ${m}`)),
+      n ? h('div', {id: 'stickybar'}, h('button', {class: 'primary', onclick: getFiles}, `Download ${n} file${n > 1 ? 's' : ''}`)) : null)));
+  v.scrollTop = y;
+}
+async function getFiles() {
+  const files = CNEW.files.filter(f => PICK.ids.has(f.id)).map(f => ({id: f.id, place: PICK.place[f.id] || f.place}));
+  PICK.ids.clear(); renderInbox();
+  runJob(`Downloading ${files.length} file${files.length > 1 ? 's' : ''}`, await postJSON('/api/canvas/download', {files}), (s, say) => {
+    say(`${s.files.length} downloaded` + (s.failed.length ? `. Failed: ${s.failed.join('; ')}` : ''), s.files.length === 1 ? 'Open' : null, () => openFile(codeOfPath(s.files[0]), s.files[0]));
+    loadCanvas(); refreshMat(); });
+}
+
+// ---------- viewer ----------
+let pdf = null, pages = [], scale = 1, fit = true, io = null, openTok = 0;
+function clearViewer() {
+  cur = null; pdf?.destroy(); pdf = null; pages = []; openTok++;
+  $('#pdfctl').hidden = true; $('#more').hidden = true; $('#vbody').replaceChildren();
+}
+const catOf = path => (MAT[codeOfPath(path)] || []).find(e => e.path === path || e.alt.includes(path))?.cat;
+const isNote = path => catOf(path) === 'My notes' || /\/notes\/[^/]+$/.test(path || '');
+// where you stopped in each file (Continue, and reopening at the same page), shared by PC and iPad
+function remember() {
+  if (EMBED || !cur) return; const {path, page} = cur;
+  ST.recent = [{path, page, count: pages.length || null}, ...ST.recent.filter(r => r.path !== path)].slice(0, 20);
+  clearTimeout(remember.t); remember.t = setTimeout(() => postJSON('/state', {recent: ST.recent}), 1200);
+}
+async function openFile(code, path, page) {
+  if (!isCourse(code)) return toast('That file belongs to another semester', 2500);
+  page ||= EMBED ? null : ST.recent.find(r => r.path === path)?.page;
+  if (page) WANT = {path, page};
+  if (cur?.path !== path) noteClose();
+  tab = code; show('view-course'); go(code, path); $('#top .find').style.visibility = ''; $('#more').hidden = true;
+  $('#back').hidden = false; $('#qnotes').hidden = true; $('#back').textContent = '‹ ' + code; $('#noteBtn').hidden = /\.html$/i.test(path);
+  autoFold(); buildSide();
+  if (page && cur?.path === path && pages.length) { WANT = null; return goPage(page); }
+  const ext = path.split('.').pop().toLowerCase(), tok = ++openTok;
+  pdf?.destroy(); pdf = null; pages = [];
+  cur = {course: code, path, ext, page: null};
+  $('#vname').textContent = stem(path); $('#vname').title = path;
+  $('#pdfctl').hidden = true; $('#openWin').hidden = !LAPTOP;
+  const doc = ['pdf', 'pptx', 'ppt', 'docx', 'doc'].includes(ext);
+  document.querySelectorAll('.pdfonly').forEach(b => b.hidden = !doc);
+  $('#sumBtn').hidden = !doc || isNote(path); $('#tidyBtn').hidden = ext === 'html' || /\(tidy[^/]*$/.test(path); $('#addPages').hidden = !(ext === 'pdf' && isNote(path));
+  $('#pinBtn').textContent = ST.pins.includes(path) ? 'Unpin' : 'Pin to course page';
+  const body = $('#vbody'); body.innerHTML = ''; body.scrollTop = 0; updCtx(); remember();
+  if (ext === 'pdf') return openPdf(fileUrl(path), tok);
+  if (['pptx', 'ppt', 'docx', 'doc'].includes(ext)) {
+    const st = h('div', {class: 'status'}); body.append(st);
+    const stop = ticker(st, `Converting, first time only`);
+    const r = await fetch('/api/pdf?path=' + encodeURIComponent(path)).then(r => r.json()).catch(e => ({error: String(e)}));
+    stop(); if (tok !== openTok) return;
+    if (r.error) return st.replaceChildren(r.error);
+    return openPdf(fileUrl(r.pdf), tok);
+  }
+  if (ext === 'md') {
+    const t = await fetch(fileUrl(path)).then(r => r.text()); if (tok !== openTok) return;
+    body.append(h('div', {class: 'md doc', html: md(t, dirOf(path))}));
+    if (isNote(path)) noteOpen();
+    return;
+  }
+  if (ext === 'html') return body.append(h('iframe', {src: fileUrl(path), title: base(path)}));
+  body.append(h('img', {class: 'full', src: fileUrl(path), alt: base(path)}));
+}
+async function openPdf(url, tok) {
+  const body = $('#vbody'), st = h('div', {class: 'status'}, h('span', {class: 'spin'}), 'Opening'); body.append(st);
+  const key = cur.path, inkP = fetch('/api/annot?path=' + encodeURIComponent(key)).then(r => r.json()).catch(() => ({}));
+  let doc; try { doc = await pdfjsLib.getDocument(url).promise; } catch (e) { return st.replaceChildren('Could not open PDF: ' + e.message); }
+  if (tok !== openTok) return doc.destroy();
+  const host = h('div', {class: 'pages'}), list = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const p = await doc.getPage(i); if (tok !== openTok) return doc.destroy();
+    const vp = p.getViewport({scale: 1}), w = h('div', {class: 'page', 'data-n': i}, h('canvas'));
+    attachBox(w, i); host.append(w); list.push({p, w, w1: vp.width, h1: vp.height, done: 0, task: null});
+  }
+  const ink = await inkP; if (tok !== openTok) return doc.destroy();
+  Object.assign(INK, {key, data: ink.pages || {}, rev: ink.rev || 0, undo: [], dirty: false}); list.forEach((pg, i) => inkLayer(pg, i + 1));
+  pdf = doc; pages = list; body.replaceChildren(host);
+  cur.page = WANT?.path === key ? Math.min(WANT.page, doc.numPages) : 1; WANT = null;
+  $('#pcount').textContent = doc.numPages; $('#pnum').value = cur.page; $('#pdfctl').hidden = false;
+  fit = true; applyScale(); updCtx(); remember();
+}
+function applyScale(keep = cur?.page) {
+  if (!pages.length) return;
+  if (fit) scale = Math.max(0.25, ($('#vbody').clientWidth - 40) / pages[0].w1);
+  for (const pg of pages) { pg.w.style.width = pg.w1 * scale + 'px'; pg.w.style.height = pg.h1 * scale + 'px'; pg.done = 0; pg.task?.cancel(); }
+  $('#zval').textContent = Math.round(scale * 100) + '%';
+  io?.disconnect();
+  io = new IntersectionObserver(es => es.forEach(en => {
+    const pg = pages[en.target.dataset.n - 1]; if (!pg) return;
+    if (en.isIntersecting) renderPage(pg);
+    else if (pg.done) { pg.task?.cancel(); pg.done = 0; pg.w.querySelector('canvas').replaceWith(h('canvas')); }  // free memory
+  }), {root: $('#vbody'), rootMargin: '900px 0px'});
+  pages.forEach(pg => io.observe(pg.w));
+  if (keep) goPage(keep);
+}
+async function renderPage(pg) {
+  if (pg.done === scale) return; pg.done = scale;
+  const s = scale, vp = pg.p.getViewport({scale: s * (devicePixelRatio || 1)});
+  const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+  pg.task?.cancel(); pg.task = pg.p.render({canvasContext: c.getContext('2d'), viewport: vp});
+  try { await pg.task.promise; } catch { return; }
+  if (pg.done === s) pg.w.querySelector('canvas').replaceWith(c);
+}
+function goPage(n) {
+  if (!pages.length) return; n = Math.min(Math.max(1, n), pages.length);
+  $('#vbody').scrollTop = pages[n - 1].w.offsetTop - 12; setPage(n);
+}
+function setPage(n) { if (cur && cur.page !== n) { cur.page = n; updCtx(); remember(); } $('#pnum').value = n; }
+$('#vbody').addEventListener('scroll', () => {
+  if (!pages.length) return;
+  const y = $('#vbody').scrollTop + $('#vbody').clientHeight * 0.35;
+  let n = 1; for (const pg of pages) { if (pg.w.offsetTop <= y) n = +pg.w.dataset.n; else break; }
+  setPage(n);
+}, {passive: true});
+$('#prev').onclick = () => goPage(cur.page - 1);
+$('#next').onclick = () => goPage(cur.page + 1);
+$('#pnum').onchange = e => goPage(+e.target.value || 1);
+$('#zin').onclick = () => { fit = false; scale *= 1.2; applyScale(); };
+$('#zout').onclick = () => { fit = false; scale /= 1.2; applyScale(); };
+$('#zfit').onclick = () => { fit = true; applyScale(); };
+$('#openWin').onclick = () => cur && postJSON('/api/open', {path: cur.path});
+$('#back').onclick = () => { leaveSet(); showTab(tab); };
+const setMore = on => { $('#more').hidden = !on; $('#moreBtn').setAttribute('aria-expanded', on); };
+$('#moreBtn').onclick = () => setMore($('#more').hidden);
+$('#more').addEventListener('click', e => { if (e.target.closest('button') && !e.target.closest('.zoom')) setMore(false); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#bar')) setMore(false); });
+$('#pinBtn').onclick = () => {
+  const p = cur?.path; if (!p) return; const on = ST.pins.includes(p);
+  ST.pins = on ? ST.pins.filter(x => x !== p) : [...ST.pins, p]; postJSON('/state', {pins: ST.pins});
+  $('#pinBtn').textContent = on ? 'Pin to course page' : 'Unpin'; toast(on ? 'Unpinned' : 'Pinned');
+};
+$('#sumBtn').onclick = () => summarise(cur?.path);
+async function summarise(path, again) {
+  const r = await postJSON('/api/summarise', {path, again});
+  if (r.exists) return askCard('There is already a summary.', ['Open it', () => openFile(codeOfPath(r.exists), r.exists)], ['Make another', () => summarise(path, true)]);
+  runJob(`Summarising ${stem(path)}`, r, (s, say) => { refreshMat(); say('Summary ready', 'Open', () => openFile(codeOfPath(s.path), s.path)); });
+}
+function askCard(msg, ...acts) {
+  const c = h('div', {class: 'job'}, h('span', {}, msg), acts.map(([l, f]) => h('button', {onclick: () => { c.remove(); f(); }}, l)), h('button', {class: 'plain', onclick: () => c.remove()}, 'Close')); $('#jobs').append(c);
+}
+$('#tidyBtn').onclick = async () => {
+  const path = cur?.path; if (!path) return; await noteSave(); inkSave.flush?.(); await new Promise(f => setTimeout(f, 250));
+  runJob(`Tidying notes on ${stem(path)}`, await postJSON('/api/tidy', {path}), (s, say) => { refreshMat(); say('Tidy notes ready' + (s.left ? `. ${s.left} pages did not fit.` : ''), 'Open', () => openFile(codeOfPath(s.path), s.path)); });
+};
+$('#addPages').onclick = async () => {
+  const {path, course, page} = cur || {}; if (!path) return; inkSave.flush?.();
+  const r = await postJSON('/api/notebook/add', {path}); if (r.error) return toast(r.error, 4000);
+  WANT = {path, page: r.pages - 4}; cur = null; openFile(course, path, r.pages - 4);
+};
+
+// ---------- typed notes beside the page ----------
+const NOTE = {src: null, rev: '', dirty: false, busy: null, t: null};
+const noteUI = on => { $('#notepane').hidden = !on; $('#noteBtn').classList.toggle('on', on); setTimeout(() => fit && applyScale(), 30); };
+function notePreview() {
+  const html = md($('#ntext').value, dirOf(NOTE.src || '')); $('#nprev').innerHTML = html;
+  if (cur?.ext === 'md' && cur.path === NOTE.src && isNote(cur.path)) $('#vbody .doc')?.replaceChildren(...h('div', {html}).childNodes);
+}
+function noteMode(prev) { $('#nprev').hidden = !prev; $('#ntext').hidden = prev; $('#nview').textContent = prev ? 'Edit' : 'Preview'; if (prev) notePreview(); }
+async function noteOpen() {
+  const src = cur?.path; if (!src || EMBED) return;
+  const r = await j('/api/note?path=' + encodeURIComponent(src)).catch(() => null);
+  if (!r || r.rev == null || cur?.path !== src) return r ? null : toast('Could not open the notes', 3000);
+  Object.assign(NOTE, {src, rev: r.rev, dirty: false}); $('#ntext').value = r.text; $('#nclash').hidden = true; $('#nstate').textContent = '';
+  $('#nlink').hidden = !pages.length; $('#nview').hidden = cur.ext === 'md' && isNote(src); noteMode(false); noteUI(true);
+  if (!narrow()) $('#ntext').focus();
+}
+function noteClose() { if (!NOTE.src) return; noteSave(); NOTE.src = null; noteUI(false); }
+async function noteSave() {
+  clearTimeout(NOTE.t); if (NOTE.busy) await NOTE.busy;
+  if (!NOTE.src || !NOTE.dirty) return;
+  const {src, rev} = NOTE, text = $('#ntext').value; NOTE.dirty = false;
+  NOTE.busy = postJSON('/api/note', {path: src, text, rev}).catch(() => ({error: 'offline'})); const r = await NOTE.busy; NOTE.busy = null;
+  if (r.ok) { if (!rev) refreshMat(); if (NOTE.src === src) { NOTE.rev = r.rev; $('#nstate').textContent = NOTE.dirty ? '' : 'Saved'; } return; }
+  if (NOTE.src !== src) { store.set('lostnote', {src, text}); return toast('Those notes could not be saved. The text is kept on this device.', 6000); }
+  NOTE.dirty = true;
+  if (r.conflict) { NOTE.other = r; $('#nclash').hidden = false; $('#nstate').textContent = 'Not saved'; }
+  else { $('#nstate').textContent = 'Not saved yet, trying again'; NOTE.t = setTimeout(noteSave, 3000); }
+}
+$('#ntext').oninput = () => { NOTE.dirty = true; $('#nstate').textContent = ''; clearTimeout(NOTE.t); if ($('#nclash').hidden) NOTE.t = setTimeout(noteSave, 800); if (cur?.path === NOTE.src && cur?.ext === 'md') notePreview(); };
+$('#ntheirs').onclick = () => { $('#ntext').value = NOTE.other.text; NOTE.rev = NOTE.other.rev; NOTE.dirty = false; $('#nclash').hidden = true; $('#nstate').textContent = ''; notePreview(); };
+$('#nmine').onclick = () => { NOTE.rev = NOTE.other.rev; $('#nclash').hidden = true; noteSave(); };
+$('#nlink').onclick = () => { const t = $('#ntext'), l = `[p. ${cur.page}](/?open=${encodeURIComponent(cur.path).replace(/[()]/g, c => '%' + c.charCodeAt(0).toString(16))}&page=${cur.page}) `; noteMode(false); t.focus(); t.setRangeText(l, t.selectionStart, t.selectionEnd, 'end'); t.oninput(); };
+$('#nview').onclick = () => noteMode($('#nprev').hidden);
+$('#nclose').onclick = noteClose; $('#noteBtn').onclick = () => NOTE.src ? noteClose() : noteOpen();
+addEventListener('focus', async () => {  // came back to this device: pick up what the other one typed
+  if (!NOTE.src || NOTE.dirty) return; const src = NOTE.src, r = await j('/api/note?path=' + encodeURIComponent(src)).catch(() => null);
+  if (r?.rev && NOTE.src === src && !NOTE.dirty && r.rev !== NOTE.rev) { NOTE.rev = r.rev; $('#ntext').value = r.text; notePreview(); }
+});
+addEventListener('pagehide', () => { if (NOTE.src && NOTE.dirty && $('#nclash').hidden) navigator.sendBeacon('/api/note', new Blob([JSON.stringify({path: NOTE.src, text: $('#ntext').value, rev: NOTE.rev})], {type: 'application/json'})); });
+document.addEventListener('click', e => {  // page links inside notes stay in the hub
+  const a = e.target.closest?.('a[href*="?open="]'); if (!a) return;
+  const u = new URL(a.href, location.origin), p = u.searchParams.get('open'); if (u.origin !== location.origin || !p) return;
+  e.preventDefault(); openFile(codeOfPath(p), p, +u.searchParams.get('page') || 1);
+});
+let rsz; addEventListener('resize', () => { clearTimeout(rsz); rsz = setTimeout(() => fit && applyScale(), 150); });
+
+// ---------- ink: pen / highlighter / sticky notes / eraser (saved per file in data/annot) ----------
+// Coordinates: x 0..1000 across the page, y in the same units, so ink follows zoom.
+const SVGNS = 'http://www.w3.org/2000/svg';
+const INK = {tool: null, key: null, data: {}, undo: [], hidden: false, col: {pen: '#e03131', hl: '#ffd43b', ...store.get('inkcol')}};
+const dOf = p => 'M' + p.map(q => q.join(' ')).join('L');
+const segD = ([px, py], [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+};
+// Precise eraser: cut away only the part of each stroke under the eraser circle (radius r, page units).
+// Returns null if nothing was touched, else {out: new stroke list, gone: removed strokes, added: new pieces}.
+function eraseAt(strokes, q, r) {
+  const out = [], gone = [], added = [];
+  for (const it of strokes) {
+    const R = r + (it.w || 0) / 2;
+    if (!it.p || !it.p.some((a, i) => segD(q, a, it.p[i + 1] || a) < R)) { out.push(it); continue; }
+    gone.push(it);
+    const pts = [];  // resample so no gap is wider than R/3, then keep the runs of points outside the circle
+    it.p.forEach((a, i) => {
+      pts.push(a); const b = it.p[i + 1]; if (!b) return;
+      const m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (R / 3));
+      for (let k = 1; k < m; k++) pts.push([+(a[0] + (b[0] - a[0]) * k / m).toFixed(1), +(a[1] + (b[1] - a[1]) * k / m).toFixed(1)]);
+    });
+    let run = [];
+    const flush = () => { if (run.length > 1) { const piece = {...it, el: undefined, p: run}; out.push(piece); added.push(piece); } run = []; };
+    for (const a of pts) { if (Math.hypot(a[0] - q[0], a[1] - q[1]) < R) flush(); else run.push(a); }
+    flush();
+  }
+  return gone.length ? {out, gone, added} : null;
+}
+// One eraser swipe: get/set the stroke list, draw(piece) adds a new piece to the screen.
+// done() returns the list as it was before the swipe (for Undo), or null if nothing was cut.
+function eraser(get, set, q0, draw, r = 10) {
+  const before = get(); let last = q0, cut = false;
+  const at = q => {
+    const steps = Math.max(1, Math.ceil(Math.hypot(q[0] - last[0], q[1] - last[1]) / 4));  // fast swipes: no gaps
+    for (let k = 1; k <= steps; k++) {
+      const res = eraseAt(get(), [last[0] + (q[0] - last[0]) * k / steps, last[1] + (q[1] - last[1]) * k / steps], r);
+      if (!res) continue;
+      cut = true; set(res.out); res.gone.forEach(o => o.el?.remove()); res.added.forEach(draw);
+    }
+    last = q;
+  };
+  at(q0);
+  return {move: at, done: () => cut ? before : null};
+}
+let inkT, inkSeq = 0;
+function inkSave() {  // debounced; payload captured now so switching files can't mix them up
+  clearTimeout(inkT); INK.dirty = true;
+  const seq = ++inkSeq, key = INK.key, body = JSON.stringify({path: key, pages: INK.data}, (k, v) => k === 'el' ? undefined : v);
+  inkT = setTimeout(async () => {
+    inkSave.flush = null;
+    const r = await fetch('/api/annot', {method: 'POST', headers: {'Content-Type': 'application/json'}, body}).then(x => x.json()).catch(() => null);
+    if (seq !== inkSeq || key !== INK.key) return;
+    if (!r?.ok) return setTimeout(() => seq === inkSeq && key === INK.key && inkSave(), 3000);  // offline: retry
+    INK.rev = r.rev; INK.dirty = false;
+  }, 400);
+  inkSave.flush = () => { clearTimeout(inkT); navigator.sendBeacon('/api/annot', new Blob([body], {type: 'application/json'})); inkSave.flush = null; };
+}
+addEventListener('pagehide', () => inkSave.flush?.());
+// live sync: ink drawn on another device (iPad) shows up here within ~1.5 s
+setInterval(async () => {
+  if (!INK.key || !pages.length || document.hidden || INK.dirty || INK.busy) return;
+  const key = INK.key, r = await fetch(`/api/annot?path=${encodeURIComponent(key)}&rev=${INK.rev}`).then(x => x.json()).catch(() => null);
+  if (!r?.pages || key !== INK.key || INK.dirty || INK.busy || r.rev === INK.rev) return;
+  if (document.activeElement?.closest?.('.snote')) return;  // don't redraw under a note you're typing in
+  Object.assign(INK, {data: r.pages, rev: r.rev, undo: []});
+  pages.forEach((pg, i) => {
+    redrawPage(pg, i + 1);
+  });
+}, 1500);
+function setTool(t) {
+  if (t === 'box' && INK.tool !== 'box') INK.beforeBox = INK.tool;  // go back to this tool after the box
+  INK.tool = t; if (t === 'pen' || t === 'hl') INK.lastDraw = t;
+  document.querySelectorAll('.tool').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  $('#vbody').classList.toggle('drawing', !!t); $('#vbody').classList.toggle('erasing', t === 'erase');
+  $('#acol').value = INK.col[t === 'hl' ? 'hl' : 'pen'];
+  if (t === 'box') toast('Draw a box around what you want to ask', 2000);
+}
+document.querySelectorAll('.tool').forEach(b => b.onclick = () => setTool(INK.tool === b.dataset.tool ? null : b.dataset.tool));
+$('#acol').value = INK.col.pen;
+$('#acol').oninput = e => { INK.col[INK.tool === 'hl' ? 'hl' : 'pen'] = e.target.value; store.set('inkcol', INK.col); };
+$('#ahide').onclick = () => { INK.hidden = !INK.hidden; $('#ahide').textContent = INK.hidden ? 'Show ink' : 'Hide ink'; $('#vbody').classList.toggle('inkoff', INK.hidden); $('#ahide').classList.toggle('on', INK.hidden); };
+$('#aundo').onclick = inkUndo;
+function redrawPage(pg, n) {
+  pg.svg?.replaceChildren(); pg.w.querySelectorAll('.snote').forEach(x => x.remove());
+  for (const it of INK.data[n] || []) drawItem(pg, n, it);
+}
+function inkUndo() {
+  const u = INK.undo.pop(); if (!u) return;
+  const arr = INK.data[u.n] ||= [], pg = pages[u.n - 1];
+  if (u.snap) { INK.data[u.n] = u.snap; pg && redrawPage(pg, u.n); }
+  else if (u.add) { const i = arr.indexOf(u.add); if (i >= 0) arr.splice(i, 1); u.add.el?.remove(); }
+  else { arr.splice(Math.min(u.i, arr.length), 0, u.del); pg && drawItem(pg, u.n, u.del); }
+  inkSave();
+}
+function inkAdd(n, it) { (INK.data[n] ||= []).push(it); INK.undo.push({n, add: it}); inkSave(); }
+function inkDel(n, it) {
+  const arr = INK.data[n] || [], i = arr.indexOf(it); if (i < 0) return;
+  arr.splice(i, 1); it.el?.remove(); INK.undo.push({n, del: it, i}); inkSave();
+}
+function drawItem(pg, n, it) {
+  if (it.t === 'note') return noteEl(pg, n, it);
+  it.el = mkPath(it); pg.svg.append(it.el);
+}
+function mkPath(it) {
+  const el = document.createElementNS(SVGNS, 'path');
+  el.setAttribute('d', dOf(it.p)); el.setAttribute('fill', 'none'); el.setAttribute('stroke', it.c);
+  el.setAttribute('stroke-width', it.w); el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
+  if (it.t === 'hl') { el.setAttribute('class', 'hl'); el.setAttribute('stroke-opacity', '.45'); }
+  return el;
+}
+function noteEl(pg, n, it) {
+  const H = 1000 * pg.h1 / pg.w1, bodyEl = h('div', {class: 'nb', contenteditable: 'plaintext-only', spellcheck: 'false'}, it.text || '');
+  const minB = h('button', {title: 'Fold / unfold'}, it.min ? '+' : '–'), head = h('div', {class: 'nh'}, minB, h('button', {title: 'Delete note'}, '✕'));
+  const el = h('div', {class: 'snote' + (it.min ? ' min' : ''), style: `left:${it.x / 10}%;top:${it.y / H * 100}%`}, head, bodyEl);
+  minB.onclick = () => { it.min = !it.min; el.classList.toggle('min', it.min); minB.textContent = it.min ? '+' : '–'; inkSave(); };
+  head.lastChild.onclick = () => inkDel(n, it);
+  bodyEl.oninput = () => { it.text = bodyEl.innerText; inkSave(); };
+  head.addEventListener('pointerdown', e => {  // drag the note by its header
+    if (e.target !== head) return;
+    e.preventDefault(); head.setPointerCapture(e.pointerId); INK.busy = true;
+    const r = pg.w.getBoundingClientRect(), ox = e.clientX - el.offsetLeft, oy = e.clientY - el.offsetTop;
+    const move = ev => {
+      it.x = Math.max(0, Math.min(980, (ev.clientX - ox) / r.width * 1000)); it.y = Math.max(0, Math.min(H - 10, (ev.clientY - oy) / r.height * H));
+      el.style.left = it.x / 10 + '%'; el.style.top = it.y / H * 100 + '%';
+    };
+    head.addEventListener('pointermove', move);
+    head.addEventListener('pointerup', () => { head.removeEventListener('pointermove', move); INK.busy = false; inkSave(); }, {once: true});
+  });
+  it.el = el; pg.w.append(el); return bodyEl;
+}
+function inkLayer(pg, n) {
+  const H = 1000 * pg.h1 / pg.w1, svg = document.createElementNS(SVGNS, 'svg');
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'ink');
+  pg.svg = svg; pg.w.append(svg);
+  for (const it of INK.data[n] || []) drawItem(pg, n, it);
+  const pt = ev => { const r = svg.getBoundingClientRect(); return [+((ev.clientX - r.left) / r.width * 1000).toFixed(1), +((ev.clientY - r.top) / r.height * H).toFixed(1)]; };
+  const stylus = e => { if (INK.tool && [...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); };
+  svg.addEventListener('touchstart', stylus, {passive: false}); svg.addEventListener('touchmove', stylus, {passive: false});  // Pencil never scrolls
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen' && !INK.pencil) { INK.pencil = true; $('#vbody').classList.add('pencil'); document.body.classList.add('pencil'); }
+    if (e.pointerType === 'touch' && INK.pencil) return;  // once a Pencil is used, fingers only scroll
+    if (e.altKey || e.button !== 0 || !INK.tool || INK.tool === 'box') return;  // tutor box: handled by attachBox
+    e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {} INK.busy = true;
+    const t = INK.tool, q0 = pt(e);
+    if (t === 'note') {
+      const it = {t: 'note', x: Math.min(q0[0], 800), y: q0[1], text: ''};
+      INK.busy = false; inkAdd(n, it); noteEl(pg, n, it); setTool(null);
+      return setTimeout(() => it.el.querySelector('.nb').focus());
+    }
+    let it, move, fin;
+    if (t === 'erase') {
+      const E = eraser(() => INK.data[n] || [], a => INK.data[n] = a, q0, o => drawItem(pg, n, o));
+      move = ev => E.move(pt(ev));
+      fin = () => { const b = E.done(); if (b) { INK.undo.push({n, snap: b}); inkSave(); } };
+    } else {
+      it = {t, c: INK.col[t], w: t === 'hl' ? 18 : 2.5, p: [q0]}; drawItem(pg, n, it);
+      move = ev => {
+        const q = pt(ev), last = it.p.at(-1);
+        if (ev.shiftKey) it.p = [it.p[0], q]; else if (Math.hypot(q[0] - last[0], q[1] - last[1]) > 1) it.p.push(q);
+        it.el.setAttribute('d', dOf(it.p));
+      };
+    }
+    const end = ev => {
+      for (const [k, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) svg.removeEventListener(k, f);
+      INK.busy = false; fin?.(); if (!it) return;
+      if (ev.type === 'pointercancel') return it.el.remove();  // e.g. iPad turned the touch into a scroll
+      if (it.p.length < 2) { it.p.push([it.p[0][0] + .1, it.p[0][1]]); it.el.setAttribute('d', dOf(it.p)); }
+      inkAdd(n, it);
+    };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  });
+}
+function inked(n) {  // page canvas + pen/highlighter ink, so the tutor sees what you marked
+  const c = pages[n - 1]?.w.querySelector('canvas'); if (!c?.width || INK.hidden || !INK.data[n]?.length) return c;
+  const o = document.createElement('canvas'); o.width = c.width; o.height = c.height;
+  const g = o.getContext('2d'), k = c.width / 1000; g.drawImage(c, 0, 0); g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+  for (const it of INK.data[n]) if (it.p) {
+    g.globalAlpha = it.t === 'hl' ? .45 : 1; g.globalCompositeOperation = it.t === 'hl' ? 'multiply' : 'source-over';
+    g.strokeStyle = it.c; g.lineWidth = it.w; g.stroke(new Path2D(dOf(it.p)));
+  }
+  return o;
+}
+
+// Alt + drag (or the "Ask ⬚" tool, for iPad Pencil / touch) = box a region
+function attachBox(w, n) {
+  w.addEventListener('pointerdown', e => {
+    const tool = INK.tool === 'box';
+    if (EMBED || !(e.altKey || tool) || e.button !== 0 || (e.pointerType === 'touch' && INK.pencil)) return;  // fingers still scroll
+    e.preventDefault(); INK.busy = true;
+    const r = w.getBoundingClientRect(), cl = v => Math.min(1, Math.max(0, v));
+    const x0 = cl((e.clientX - r.left) / r.width), y0 = cl((e.clientY - r.top) / r.height);
+    document.querySelectorAll('.box').forEach(b => b.remove());
+    const box = h('div', {class: 'box'}); w.append(box); let rect = null;
+    const move = ev => {
+      const x = cl((ev.clientX - r.left) / r.width), y = cl((ev.clientY - r.top) / r.height);
+      rect = [Math.min(x0, x), Math.min(y0, y), Math.abs(x - x0), Math.abs(y - y0)];
+      Object.assign(box.style, {left: rect[0] * 100 + '%', top: rect[1] * 100 + '%', width: rect[2] * 100 + '%', height: rect[3] * 100 + '%'});
+    };
+    const end = ev => {
+      for (const [k, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) removeEventListener(k, f);
+      INK.busy = false;
+      if (ev.type === 'pointercancel' || !rect || rect[2] < 0.01 || rect[3] < 0.01) return box.remove();
+      if (tool) setTool(INK.beforeBox || null);
+      chat.crop = {page: n, url: crop(inked(n), rect)};
+      setPage(n); openChat(); renderAttach(); $('#cq').focus();
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
+}
+function crop(c, [x, y, cw, ch]) {
+  const o = document.createElement('canvas');
+  o.width = Math.max(1, Math.round(cw * c.width)); o.height = Math.max(1, Math.round(ch * c.height));
+  o.getContext('2d').drawImage(c, x * c.width, y * c.height, cw * c.width, ch * c.height, 0, 0, o.width, o.height);
+  return o.toDataURL('image/png');
+}
+function pageImage(n) {
+  const c = inked(n); if (!c || !c.width) return null;
+  const k = Math.min(1, 1600 / c.width), o = document.createElement('canvas');
+  o.width = Math.round(c.width * k); o.height = Math.round(c.height * k);
+  o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/png');
+}
+
+// ---------- tutor chat ----------
+const chat = {sid: null, crop: null, imgs: [], quote: null, log: []};
+const openChat = () => { document.body.classList.add('chat-open'); setTimeout(() => fit && applyScale(), 200); };
+const closeChat = () => { document.body.classList.remove('chat-open'); setTimeout(() => fit && applyScale(), 200); };
+$('#chatBtn').onclick = () => document.body.classList.contains('chat-open') ? closeChat() : openChat();
+$('#closeChat').onclick = closeChat;
+let chatW = 380;
+const setChatW = w => { chatW = Math.round(Math.min(innerWidth * 0.75, Math.max(280, w))); document.body.style.setProperty('--chatw', chatW + 'px'); };
+setChatW(store.get('chatw') || 380);
+$('#cgrip').addEventListener('pointerdown', e => {  // drag the chat's left edge
+  e.preventDefault(); const g = e.target; g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
+  const move = ev => setChatW(innerWidth - ev.clientX);
+  g.addEventListener('pointermove', move);
+  g.addEventListener('pointerup', () => {
+    g.removeEventListener('pointermove', move); document.body.classList.remove('resizing'); store.set('chatw', chatW); fit && applyScale();
+  }, {once: true});
+});
+$('#cgrip').ondblclick = () => { setChatW(380); store.set('chatw', chatW); fit && applyScale(); };
+$('#newChat').onclick = () => { chat.sid = null; chat.log = []; saveChat(); $('#msgs').innerHTML = ''; $('#cnote').textContent = ''; };
+// chat thread survives reloads (text only; images aren't kept)
+const saveChat = () => { chat.log = chat.log.slice(-60); store.set('chat', {sid: chat.sid, log: chat.log}); };
+const shortQ = t => t.length > 160 ? t.slice(0, 160) + '…' : t;
+const userMsg = (q, quote, imgs = []) => h('div', {class: 'msg user'}, quote ? h('div', {class: 'qref'}, '↪ ' + shortQ(quote)) : null, q, imgs.map(u => h('img', {src: u, alt: ''})));
+function fillBot(bot, answer, logged, refs) {
+  bot.innerHTML = md(answer);
+  if (refs?.length) bot.append(h('div', {class: 'refs'}, refs.map(r => h('span', {class: 'ref'},
+    h('button', {class: 'refb', title: 'Open this page', onclick: () => openNote(r)}, refLabel(r)),
+    LAPTOP ? null : h('button', {class: 'linkb', title: 'Open this page in the hub on the laptop', onclick: () => toLaptop(r.path, r.page)}, 'on laptop')))));
+  bot.append(h('div', {class: 'meta'}, logged ? 'Saved to Q&A ' : '',
+    h('button', {class: 'linkb', title: 'Follow up on this whole answer (or select part of it first)', onclick: () => setQuote(answer)}, 'Ask about this answer')));
+}
+function setQuote(t) { chat.quote = t.length > 4000 ? t.slice(0, 4000) + '…' : t; openChat(); renderAttach(); $('#cq').focus(); }
+{ const s = store.get('chat');
+  if (s?.log?.length) {
+    Object.assign(chat, {sid: s.sid, log: s.log});
+    for (const m of s.log) {
+      if (m.b == null) { $('#msgs').append(userMsg(m.u, m.quote)); continue; }
+      const b = h('div', {class: 'msg bot'}); fillBot(b, m.b, m.logged, m.refs); $('#msgs').append(b);
+    }
+  } }
+// select text in an answer → "Ask about this" button (math comes back as $LaTeX$)
+function selText(range) {
+  const f = range.cloneContents();
+  f.querySelectorAll('.katex').forEach(k => { const t = k.querySelector('annotation')?.textContent; k.replaceWith(t ? `$${t}$` : k.textContent); });
+  f.querySelectorAll('.meta').forEach(m => m.remove());
+  return f.textContent.replace(/\s+\n/g, '\n').trim();
+}
+const qb = h('button', {id: 'quoteBtn', class: 'primary', hidden: true, onmousedown: e => e.preventDefault()}, 'Ask about this');
+document.body.append(qb);
+$('#msgs').addEventListener('mouseup', () => setTimeout(() => {
+  const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return qb.hidden = true;
+  const rg = s.getRangeAt(0), n = rg.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
+  if (!el.closest('.msg.bot')) return qb.hidden = true;
+  const txt = selText(rg), r = rg.getBoundingClientRect(); if (!txt) return;
+  Object.assign(qb.style, {left: Math.min(innerWidth - 130, Math.max(4, r.left)) + 'px', top: Math.max(52, r.top - 34) + 'px'});
+  qb.hidden = false; qb.onclick = () => { setQuote(txt); qb.hidden = true; s.removeAllRanges(); };
+}));
+document.addEventListener('mousedown', e => { if (e.target !== qb) qb.hidden = true; });
+$('#msgs').addEventListener('scroll', () => qb.hidden = true, {passive: true});
+function ctxCourse() { if (tab === 'practice' && P.course) return P.course; return cur?.course || COURSES.find(c => c.code === tab)?.code || null; }
+function fillAnimUpd() {  // existing animations of the current course → "add to" targets
+  const c = ctxCourse(), sel = $('#animUpd'), keep = sel.value;
+  const arts = (MAT[c] || []).filter(e => /\/artifacts\/[^/]+\.html$/i.test(e.path));
+  sel.replaceChildren(h('option', {value: ''}, 'New animation'),
+    arts.map(e => h('option', {value: e.path}, 'Add to ' + stem(e.path))));
+  if (arts.some(e => e.path === keep)) sel.value = keep;
+}
+// practice question the tutor should see (with your work), unless you removed it from this chat message
+function pctx() {
+  if (tab !== 'practice' || !P.q || chat.noPrac === P.q) return null;
+  const set = PRAC[P.course]?.sets.find(s => s.id === P.set), i = set?.questions.findIndex(x => x.id === P.q) ?? -1;
+  return i < 0 ? null : {course: P.course, qid: P.q, label: `Q${i + 1}. ${set.questions[i].topic || ''}`};
+}
+function updCtx() {
+  fillAnimUpd(); $('#hintL').hidden = !(cur && catOf(cur.path) === 'Homework / assignments');
+  const c = ctxCourse(), pc = pctx();
+  if (pc) return $('#cctx').textContent = `${pc.course}, ${pc.label}`;
+  $('#cctx').textContent = cur ? `${stem(cur.path)}${cur.page ? ', page ' + cur.page : ''}` : c || 'General question';
+}
+function renderAttach() {
+  const a = $('#cattach'); a.innerHTML = ''; const pc = pctx();
+  if (pc) a.append(h('div', {class: 'qchip'}, h('span', {}, `${pc.label} and your work`),
+    h('button', {title: "Don't send this practice question and your work", onclick: () => { chat.noPrac = P.q; renderAttach(); updCtx(); }}, '✕')));
+  if (chat.quote) a.append(h('div', {class: 'qchip'}, h('span', {}, '↪ ' + shortQ(chat.quote)),
+    h('button', {title: 'Remove reference', onclick: () => { chat.quote = null; renderAttach(); }}, '✕')));
+  if (chat.crop) a.append(h('div', {class: 'thumb'}, h('img', {src: chat.crop.url, alt: 'boxed region'}), h('small', {}, `box p.${chat.crop.page}`),
+    h('button', {title: 'Remove box', onclick: () => { chat.crop = null; document.querySelectorAll('.box').forEach(b => b.remove()); renderAttach(); }}, '✕')));
+  chat.imgs.forEach((u, i) => a.append(h('div', {class: 'thumb'}, h('img', {src: u, alt: 'attached image'}), h('small', {}, 'image'),
+    h('button', {onclick: () => { chat.imgs.splice(i, 1); renderAttach(); }}, '✕'))));
+}
+$('#cfile').onchange = async e => { for (const f of e.target.files) chat.imgs.push(await readImg(f)); e.target.value = ''; renderAttach(); };
+$('#cq').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); } });
+$('#askBtn').onclick = ask;
+async function ask() {
+  const q = $('#cq').value.trim(); if (!q || $('#askBtn').disabled) return;
+  const isPdf = pages.length > 0;
+  let cropUrl = chat.crop?.url || null, whole = false;
+  const page = chat.crop?.page ?? (isPdf ? cur?.page : null);
+  const hints = !$('#hintL').hidden && $('#hints').checked;
+  if (!cropUrl && ($('#wholePage').checked || hints) && isPdf) { cropUrl = pageImage(page); whole = !!cropUrl; }
+  const quote = chat.quote;
+  const pc = pctx(), work = pc ? [padPng(pc.qid), ...P.imgs].filter(Boolean) : [];
+  const body = pc ? {course: pc.course, question: q, images: chat.imgs, session_id: chat.sid, quote, work,
+                     practice: {qid: pc.qid, answer: P.answer, result: P.result, shown: P.shown}}
+                  : {course: ctxCourse(), path: cur?.path || null, page, question: q, crop: cropUrl, whole_page: whole, images: chat.imgs, session_id: chat.sid, quote, hints};
+  if (pc) cropUrl = null;
+  const msgs = $('#msgs');
+  msgs.append(userMsg(pc ? `${pc.label}
+
+${q}` : q, quote, [cropUrl, ...work, ...chat.imgs].filter(Boolean)));
+  const bot = h('div', {class: 'msg bot'}); msgs.append(bot); msgs.scrollTop = msgs.scrollHeight;
+  $('#cq').value = ''; chat.crop = null; chat.imgs = []; chat.quote = null; renderAttach(); document.querySelectorAll('.box').forEach(b => b.remove());
+  $('#askBtn').disabled = true; const stop = ticker(bot, 'Thinking…');
+  const r = await postJSON('/api/ask', body).catch(e => ({error: String(e)}));
+  stop(); $('#askBtn').disabled = false;
+  if (r.error) { bot.classList.add('err'); bot.textContent = r.error; return; }
+  chat.sid = r.session_id; fillBot(bot, r.answer, r.logged, r.refs);
+  chat.log.push({u: q, quote}, {b: r.answer, logged: r.logged, refs: r.refs}); saveChat();
+  msgs.scrollTop = bot.offsetTop - 8;
+}
+
+$('#animBtn').onclick = animate;
+async function animate() {
+  const q = $('#cq').value.trim(), code = ctxCourse();
+  if (!q) return $('#cnote').textContent = 'Describe what to animate first.';
+  if (!code) return $('#cnote').textContent = 'Open a course first.';
+  const isPdf = pages.length > 0, page = chat.crop?.page ?? (isPdf ? cur?.page : null), upd = $('#animUpd').value || null;
+  const body = {course: code, path: cur?.path || null, page, question: q, crop: chat.crop?.url || null, images: chat.imgs, update: upd, quote: chat.quote};
+  const msgs = $('#msgs');
+  msgs.append(userMsg('Animation: ' + q, body.quote, [body.crop, ...chat.imgs].filter(Boolean)));
+  const bot = h('div', {class: 'msg bot'}); msgs.append(bot); msgs.scrollTop = msgs.scrollHeight;
+  $('#cq').value = ''; chat.crop = null; chat.imgs = []; chat.quote = null; renderAttach(); document.querySelectorAll('.box').forEach(b => b.remove());
+  const r = await postJSON('/api/animate', body).catch(e => ({error: String(e)}));
+  if (r.error) { bot.classList.add('err'); bot.textContent = r.error; return; }
+  // runs in background: you can keep asking questions meanwhile
+  const stop = ticker(bot, (upd ? 'Adding to ' + base(upd) : 'Building animation'));
+  let s;
+  do { await new Promise(res => setTimeout(res, 4000)); s = await fetch('/api/job/' + r.job).then(x => x.json()).catch(() => ({status: 'running'})); }
+  while (s.status === 'running');
+  stop();
+  if (s.status !== 'done') { bot.classList.add('err'); bot.textContent = s.error; return; }
+  MAT = await fetch('/api/materials').then(x => x.json()).catch(() => MAT); renderList(); fillAnimUpd();
+  bot.replaceChildren('Animation ready: ', h('button', {class: 'chip', onclick: () => openFile(code, s.path)}, base(s.path)),
+    h('div', {class: 'meta'}, 'Saved in ' + code));
+  openFile(code, s.path);
+}
+
+// paste images: practice tab → answer photos, otherwise → chat
+document.addEventListener('paste', async e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/')); if (!files.length) return;
+  e.preventDefault();
+  const toChat = !working() || $('#chat').contains(document.activeElement);
+  for (const f of files) (toChat ? chat.imgs : P.imgs).push(await readImg(f));
+  if (toChat || !working()) { openChat(); renderAttach(); } else renderPractice();
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable;
+  if (e.key === 'Escape' && INK.tool && !typing) return setTool(null);
+  if (e.key === 'Escape' && !$('#more').hidden) return setMore(false);
+  if (e.key === 'Escape' && closePops()) return;
+  if (e.key === 'Escape' && document.body.classList.contains('chat-open')) return closeChat();
+  if (!typing && tab === 'practice' && e.key.toLowerCase() === 'q' && !e.ctrlKey && !e.metaKey && !e.altKey) return working() && topics();
+  if (!typing && !viewing() && e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) return toggleMenu();
+  if (typing || !pages.length || $('#view-course').hidden) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return inkUndo(); }
+  const tk = !e.ctrlKey && !e.metaKey && !e.altKey && {p: 'pen', h: 'hl', n: 'note', e: 'erase', b: 'box'}[e.key.toLowerCase()];
+  if (tk) return setTool(INK.tool === tk ? null : tk);
+  if (e.key.toLowerCase() === 'm' && !e.ctrlKey && !e.metaKey && !e.altKey) return toggleMenu();
+  if (e.key === 'ArrowRight') { e.preventDefault(); goPage(cur.page + 1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); goPage(cur.page - 1); }
+});
+document.addEventListener('keyup', e => { if (e.key === 'Alt') e.preventDefault(); });  // stop Chrome focusing its menu
+
+// ---------- plan ----------
+const DRAFT = {free: new Set(), req: '', tasks: null, busy: false, edit: null};
+function tick(id, v) { if (v) ST.ticks[id] = true; else delete ST.ticks[id]; save(); render(); }
+const linkBtns = links => links?.length ? h('div', {class: 'linkbtns'}, links.map(p => h('button', {class: 'chip', title: p, onclick: () => openFile(codeOfPath(p), p)}, stem(p)))) : null;
+const dayWord = d => d === today() ? 'Today' : d === isoDay(new Date(Date.now() + 864e5)) ? 'Tomorrow' : fmtDay(d);
+const whenEl = d => h('span', {class: 'when'}, ['Today', 'Tomorrow'].includes(dayWord(d)) ? h('span', {class: 'soon'}, dayWord(d)) : fmtDay(d));
+function taskRow(t, sub) {
+  const custom = t.date == null;
+  if (DRAFT.edit === t.id) return h('form', {class: 'row', onsubmit: e => { e.preventDefault(); const f = new FormData(e.target), text = f.get('text').trim(), note = f.get('note').trim();
+      if (custom) t.text = text || t.text; else if (!text || text === t.text) delete ST.edits[t.id]; else ST.edits[t.id] = text;
+      if (note) ST.notes[t.id] = note; else delete ST.notes[t.id]; DRAFT.edit = null; save(); renderPlan(); }},
+    h('span', {class: 'grow line', style: 'margin:0'}, h('input', {name: 'text', value: textOf(t), 'aria-label': 'Task'}), h('input', {name: 'note', value: ST.notes[t.id] || '', placeholder: 'Note', 'aria-label': 'Note'})),
+    custom ? h('button', {type: 'button', onclick: () => { ST.custom = ST.custom.filter(x => x !== t); delete ST.ticks[t.id]; delete ST.notes[t.id]; DRAFT.edit = null; save(); renderPlan(); }}, 'Delete') : null, h('button', {class: 'primary'}, 'Save'));
+  return h('div', {class: 'row' + (ST.ticks[t.id] ? ' done' : '')}, h('input', {type: 'checkbox', checked: !!ST.ticks[t.id], 'aria-label': 'Done: ' + textOf(t), onchange: e => tick(t.id, e.target.checked)}), t.course ? dot(t.course) : null,
+    h('span', {class: 'grow'}, h('span', {style: t.exam ? 'font-weight:600' : ''}, textOf(t)), h('span', {class: 'muted'}, [sub, t.course, ST.notes[t.id]].filter(Boolean).join(', ')), linkBtns(t.links)),
+    h('button', {class: 'plain', onclick: () => { DRAFT.edit = t.id; renderPlan(); }}, 'Edit'));
+}
+async function loadAgenda(refresh) { const a = await j('/api/agenda' + (refresh ? '?refresh=1' : '')).catch(() => null); if (a?.due) AGENDA = a; if (tab === 'plan' && !DRAFT.edit && !$('#view-plan').contains(document.activeElement)) renderPlan(); buildSide(); }
+function renderPlan() {
+  const v = $('#view-plan'), y = v.scrollTop, now = today(), order = {M: 0, A: 1, E: 2}, open = new Set([...v.querySelectorAll('details[open]')].map(d => d.dataset.k));
+  const tasks = [...PLAN.tasks].sort((a, b) => a.date.localeCompare(b.date) || order[a.slot] - order[b.slot]), ahead = tasks.filter(t => t.date >= now), past = tasks.filter(t => t.date < now), evs = PLAN.events.filter(e => e.date >= now);
+  const days = [...new Set([...ahead, ...evs].map(t => t.date))].sort(), none = t => h('p', {class: 'muted'}, t);
+  const dayBlock = d => [h('h2', {style: 'margin-top:20px'}, dayWord(d)), evs.filter(e => e.date === d).map(e => h('div', {class: 'row'}, dot(e.course), h('span', {class: 'grow'}, e.text), h('span', {class: 'when'}, `${e.start} to ${e.end}`))), ahead.filter(t => t.date === d).map(t => taskRow(t, SLOTN[t.slot]))];
+  const next = Array.from({length: 7}, (_, i) => isoDay(new Date(Date.now() + i * 864e5)));
+  const maker = DRAFT.tasks ? h('section', {class: 'part'}, h('h2', {}, 'New plan'), DRAFT.tasks.map(t => h('div', {class: 'row'}, dot(t.course), h('span', {class: 'grow'}, h('span', {}, t.text), h('span', {class: 'muted'}, `${dayWord(t.date)}, ${SLOTN[t.slot].toLowerCase()}`)), h('button', {class: 'plain', onclick: () => { DRAFT.tasks = DRAFT.tasks.filter(x => x !== t); renderPlan(); }}, 'Remove'))),
+      h('div', {class: 'line'}, h('button', {class: 'primary', disabled: !DRAFT.tasks.length, onclick: async () => { const r = await postJSON('/api/plan/accept', {tasks: DRAFT.tasks}); if (r.error) return toast(r.error, 3000); DRAFT.tasks = null; PLAN = await j('/api/plan'); renderPlan(); }}, 'Use this plan'), h('button', {onclick: () => { DRAFT.tasks = null; renderPlan(); }}, 'Discard')), none('Tasks you ticked or edited stay.'))
+    : h('details', {'data-k': 'make', open: open.has('make')}, h('summary', {}, 'Make a plan'), h('p', {}, 'When are you free?'),
+      h('table', {class: 'free'}, h('tr', {}, h('th'), ['M', 'A', 'E'].map(s => h('th', {scope: 'col'}, SLOTN[s]))), next.map(d => h('tr', {}, h('th', {scope: 'row'}, dayWord(d)), ['M', 'A', 'E'].map(s => h('td', {}, h('label', {}, h('input', {type: 'checkbox', 'aria-label': `${dayWord(d)} ${SLOTN[s]}`, checked: DRAFT.free.has(d + s), onchange: e => e.target.checked ? DRAFT.free.add(d + s) : DRAFT.free.delete(d + s)}))))))),
+      h('div', {class: 'line'}, h('input', {value: DRAFT.req, placeholder: 'Anything to focus on?', 'aria-label': 'Anything to focus on?', oninput: e => DRAFT.req = e.target.value}), h('button', {class: 'primary', disabled: DRAFT.busy, onclick: makePlan}, 'Make plan')));
+  v.replaceChildren(h('div', {class: 'wrap'}, h('div', {class: 'line', style: 'margin:0'}, h('h1', {style: 'margin-right:auto'}, 'Plan'), h('button', {class: 'plain', onclick: () => { loadAgenda(true); toast('Checking Canvas'); }}, 'Refresh')),
+    AGENDA.error ? h('p', {class: 'muted'}, AGENDA.error.replace(/\.$/, '') + (AGENDA.at ? `. Showing ${new Date(AGENDA.at * 1000).toLocaleString('en-GB', {weekday: 'short', hour: '2-digit', minute: '2-digit'})}.` : '.')) : null,
+    h('div', {class: 'cols'}, h('div', {},
+      h('section', {class: 'part'}, h('h2', {}, 'Due soon'), AGENDA.due.length ? AGENDA.due.map(d => h('div', {class: 'row' + (d.done ? ' done' : '')}, dot(d.course), h('span', {class: 'grow'}, h('a', {href: d.url, target: '_blank', rel: 'noopener', style: 'color:inherit'}, d.title), h('span', {class: 'muted'}, d.done ? 'Submitted' : `${d.course}, ${d.at.slice(11, 16)}`)), whenEl(d.at.slice(0, 10)))) : none('Nothing due in the next 14 days.')),
+      h('section', {class: 'part'}, h('h2', {}, 'Study'), days.length ? days.map(dayBlock) : none('No study blocks yet.'), maker,
+        past.length ? h('details', {'data-k': 'past', open: open.has('past')}, h('summary', {}, `Earlier, ${past.filter(t => ST.ticks[t.id]).length} of ${past.length} done`), past.map(t => taskRow(t, `${fmtDay(t.date)}, ${SLOTN[t.slot].toLowerCase()}`))) : null)),
+    h('div', {},
+      h('section', {class: 'part'}, h('h2', {}, 'Tests'), AGENDA.tests.length ? AGENDA.tests.map(t => h('div', {class: 'row'}, dot(t.course), h('span', {class: 'grow'}, h('span', {}, t.title), h('span', {class: 'muted'}, t.course + (t.sure ? '' : ', date not confirmed'))), t.from === t.to ? whenEl(t.from) : h('span', {class: 'when'}, `${fmtDay(t.from)} to ${fmtDay(t.to)}`))) : none('No tests coming up.')),
+      h('section', {class: 'part'}, h('h2', {}, 'Announcements'), AGENDA.news.length ? AGENDA.news.map((a, i) => h('details', {'data-k': 'n' + i, open: open.has('n' + i)}, h('summary', {style: 'color:inherit;line-height:1.3'}, dot(a.course), h('span', {}, a.title)), h('p', {class: 'muted'}, `${a.course || ''}, ${fmtDay(a.at.slice(0, 10))}`), h('p', {style: 'margin:4px 0 14px;overflow-wrap:anywhere'}, a.text))) : none('Nothing new in the last 14 days.')),
+      h('section', {class: 'part'}, h('h2', {}, 'To do'), ST.custom.map(t => taskRow(t)), h('form', {class: 'line', onsubmit: e => { e.preventDefault(); const f = new FormData(e.target), text = f.get('text').trim(); if (!text) return; ST.custom.push({id: 'c' + Date.now(), course: f.get('course') || null, text}); save(); renderPlan(); }},
+        h('input', {name: 'text', placeholder: 'Add a task', 'aria-label': 'Add a task', required: true}), h('select', {name: 'course', 'aria-label': 'Course'}, h('option', {value: ''}, 'Any'), COURSES.map(c => h('option', {value: c.code}, c.code))), h('button', {}, 'Add')))))));
+  v.scrollTop = y;
+}
+async function makePlan() {
+  const free = [...DRAFT.free].map(k => ({date: k.slice(0, 10), slot: k.slice(10)})), r = await postJSON('/api/plan/make', {free, request: DRAFT.req});
+  if (r.error) return toast(r.error, 3000);
+  DRAFT.busy = true; renderPlan();
+  await runJob('Making your plan', r, (s, say) => { DRAFT.tasks = s.tasks; tab === 'plan' ? null : say('Your plan is ready', 'Look at it', () => showTab('plan')); });
+  DRAFT.busy = false; if (tab === 'plan') renderPlan();
+}
+
+// ---------- settings ----------
+const SET = {status: null, canvas: null};
+async function loadSettings() { SET.status = null; const s = await j('/api/canvas/status').catch(() => ({error: 'The hub did not answer'})); SET.status = s; $('#cstate')?.replaceWith(canvasState()); if ($('#curl') && !$('#curl').value) $('#curl').value = s.url || ''; }
+function canvasState() {
+  const s = SET.status, state = (c, t) => h('p', {class: 'state', id: 'cstate'}, h('span', {class: 'dot', style: `--c:${c}`}), t);
+  return !s ? h('p', {class: 'muted', id: 'cstate'}, 'Checking') : s.connected ? state('#1b9a63', 'Connected') : state('var(--bad)', s.error || 'Not connected');
+}
+function renderSettings() {
+  const saveTok = async e => { e.preventDefault(); const i = $('#tok'), b = e.target.querySelector('button'), m = $('#tokmsg'); b.disabled = true; m.className = 'muted'; m.textContent = 'Checking with Canvas';
+    const r = await postJSON('/api/canvas/token', {token: i.value, url: $('#curl').value}); b.disabled = false;
+    if (r.error) { m.className = 'err'; return m.textContent = r.error; }
+    i.value = ''; toast('Token saved'); await loadSettings(); loadCanvas(true); loadAgenda(true); };
+  const send = (url, ok) => async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); if (f.canvas_id) f.canvas_id = +f.canvas_id; else delete f.canvas_id;
+    const r = await postJSON(url, {...f, semester: SEMS.current}); if (r.error) return toast(r.error, 4000); ok(); };
+  const pickCanvas = async e => { if (!e.target.open || SET.canvas) return; const r = await j('/api/canvas/courses').catch(() => ({error: 1})); SET.canvas = r.error ? [] : r;
+    e.target.querySelector('[name=canvas_id]')?.append(...SET.canvas.map(c => h('option', {value: c.id}, c.name))); };
+  const fill = e => { const c = SET.canvas?.find(c => c.id === +e.target.value), m = c?.name.match(/([A-Z]{2,6}\s?\d{3,5}[A-Z]?)\s*[-:]?\s*(.*)/), f = e.target.form; if (m) { f.code.value = m[1]; f.name.value = m[2] || m[1]; } };
+  $('#view-settings').replaceChildren(h('div', {class: 'wrap'}, h('h1', {}, 'Settings'),
+    h('section', {}, h('h2', {}, 'Canvas'), canvasState(),
+      LAPTOP ? [h('form', {class: 'line', onsubmit: saveTok}, h('label', {class: 'f', for: 'curl', style: 'flex-basis:100%;margin:0'}, 'Canvas address'), h('input', {id: 'curl', autocomplete: 'off', spellcheck: 'false', required: true, style: 'flex-basis:100%', placeholder: 'canvas.school.edu', value: SET.status?.url || ''}), h('label', {class: 'f', for: 'tok', style: 'flex-basis:100%;margin:0'}, 'Access token'), h('input', {id: 'tok', type: 'password', autocomplete: 'off', spellcheck: 'false', required: true, placeholder: 'Paste your token here'}), h('button', {class: 'primary'}, 'Save token')), h('p', {id: 'tokmsg', class: 'muted', role: 'status'})]
+        : h('p', {class: 'muted', style: 'margin-top:8px'}, 'To change the token, open Settings on the PC.'),
+      h('details', {}, h('summary', {}, 'Where do I get a token?'), h('ol', {}, h('li', {}, 'On Canvas, open Account, then Settings.'), h('li', {}, 'Under Approved Integrations, choose New Access Token.'), h('li', {}, 'Name it, for example Study Hub, and generate it.'), h('li', {}, 'Copy it and paste it above. Canvas shows it only once.')))),
+    h('section', {}, h('h2', {}, 'Courses this semester'), COURSES.map(c => h('div', {class: 'row'}, dot(c.code), h('span', {class: 'grow'}, h('span', {}, c.name), h('span', {class: 'muted'}, c.code + (c.canvas_id ? '' : ', not linked to Canvas'))))),
+      h('details', {ontoggle: pickCanvas}, h('summary', {}, 'Add a course'), h('form', {onsubmit: send('/api/course', () => location.reload())},
+        h('label', {class: 'f'}, 'Canvas course', h('select', {name: 'canvas_id', onchange: fill}, h('option', {value: ''}, 'Not on Canvas'))), h('label', {class: 'f'}, 'Code', h('input', {name: 'code', required: true, placeholder: 'CS101'})), h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add course'))))),
+    h('section', {}, h('h2', {}, 'Semesters'), SEMS.semesters.map(x => h('div', {class: 'row'}, h('span', {class: 'grow'}, x.name), x.id === SEMS.current ? h('span', {class: 'muted'}, 'Open now') : h('button', {onclick: () => switchSem(x.id)}, 'Switch'))),
+      h('details', {}, h('summary', {}, 'Add a semester'), h('form', {onsubmit: send('/api/semester', () => location.assign('/'))}, h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true, placeholder: 'Semester 2'})), h('label', {class: 'f'}, 'Folder on drive D', h('input', {name: 'id', required: true, value: 'SEM2', pattern: '[Ss][Ee][Mm][A-Za-z0-9]{1,10}', title: 'Starts with SEM, like SEM2'})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add semester'))))),
+    h('section', {}, h('h2', {}, 'Shortcuts'), [['P', 'Pen'], ['H', 'Highlighter'], ['E', 'Eraser, or tap with two fingers'], ['N', 'Sticky note'], ['B', 'Box a part and ask'], ['← →', 'Change page'], ['Ctrl Z', 'Undo ink'], ['M', 'Sidebar'], ['Q', 'Topics in Practice'], ['Ctrl Enter', 'Send to the tutor'], ['Esc', 'Put the tool away, or close the tutor']].map(([k, t]) => h('div', {class: 'row', style: 'min-height:44px'}, h('kbd', {}, k), h('span', {class: 'grow'}, t))))));
+}
+
+// ---------- writing pad (practice): handwrite working + answer; saved per question on the server ----------
+// Stored like slide ink (/api/annot), keyed by the course's practice bank file, one entry per question id.
+const PAD = {course: null, data: {}, tool: 'pen', col: '#111111', undo: []};
+const padKey = c => `hub/data/practice/${c}.json`;
+async function padLoad(c) {
+  if (!c || PAD.course === c) return;
+  Object.assign(PAD, {course: c, data: {}, undo: [], ready: false});
+  const r = await fetch('/api/annot?path=' + encodeURIComponent(padKey(c))).then(x => x.json()).catch(() => ({}));
+  if (PAD.course !== c) return;
+  PAD.data = r.pages || {}; PAD.ready = true; if (tab === 'practice') renderPractice();
+}
+let padT;
+function padSave() {
+  clearTimeout(padT);
+  const body = JSON.stringify({path: padKey(PAD.course), pages: PAD.data}, (k, v) => k === 'el' ? undefined : v);
+  padT = setTimeout(() => fetch('/api/annot', {method: 'POST', headers: {'Content-Type': 'application/json'}, body}), 500);
+}
+function padPng(qid) {  // only the written part, white background, 1200 px wide
+  const d = PAD.data[qid]; if (!d?.s?.length) return null;
+  const maxY = Math.min(d.h, Math.max(...d.s.flatMap(it => it.p.map(q => q[1]))) + 40);
+  const k = 1.2, c = document.createElement('canvas'); c.width = 1200; c.height = Math.ceil(maxY * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.scale(k, k); g.lineCap = g.lineJoin = 'round';
+  for (const it of d.s) { g.strokeStyle = it.c; g.lineWidth = it.w; g.stroke(new Path2D(dOf(it.p))); }
+  return c.toDataURL('image/png');
+}
+function padEl(qid, code) {
+  if (!PAD.ready) return h('p', {class: 'muted'}, 'Loading writing pad…');
+  const d = PAD.data[qid] ||= {h: 1000, s: []};
+  const svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('class', 'pad' + (PAD.tool === 'erase' ? ' erasing' : ''));
+  const size = () => svg.setAttribute('viewBox', `0 0 1000 ${d.h}`); size();
+  for (const it of d.s) { it.el = mkPath(it); svg.append(it.el); }
+  const pt = ev => { const r = svg.getBoundingClientRect(); return [+((ev.clientX - r.left) / r.width * 1000).toFixed(1), +((ev.clientY - r.top) / r.height * d.h).toFixed(1)]; };
+  const stylus = e => { if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); };
+  svg.addEventListener('touchstart', stylus, {passive: false}); svg.addEventListener('touchmove', stylus, {passive: false});
+  svg.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'pen' && !INK.pencil) { INK.pencil = true; document.body.classList.add('pencil'); $('#vbody').classList.add('pencil'); }
+    if ((e.pointerType === 'touch' && INK.pencil) || e.button !== 0) return;  // finger scrolls once a Pencil is used
+    e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
+    let it, move, fin;
+    if (PAD.tool === 'erase') {
+      const E = eraser(() => d.s, a => d.s = a, pt(e), o => { o.el = mkPath(o); svg.append(o.el); });
+      move = ev => E.move(pt(ev));
+      fin = () => { const b = E.done(); if (b) PAD.undo.push({qid, clear: b}); };
+    } else {
+      it = {c: PAD.col, w: 2.4, p: [pt(e)]}; it.el = mkPath(it); svg.append(it.el);
+      move = ev => {
+        const q = pt(ev), last = it.p.at(-1);
+        if (ev.shiftKey) it.p = [it.p[0], q]; else if (Math.hypot(q[0] - last[0], q[1] - last[1]) > 0.8) it.p.push(q);
+        it.el.setAttribute('d', dOf(it.p));
+      };
+    }
+    const end = ev => {
+      for (const [k, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end]]) svg.removeEventListener(k, f);
+      if (it) {
+        if (ev.type === 'pointercancel') return it.el.remove();
+        if (it.p.length < 2) { it.p.push([it.p[0][0] + .1, it.p[0][1]]); it.el.setAttribute('d', dOf(it.p)); }
+        d.s.push(it); PAD.undo.push({qid, add: it});
+        if (Math.max(...it.p.map(q => q[1])) > d.h - 200) { d.h += 600; size(); }  // page grows as you write
+      }
+      fin?.(); padSave();
+    };
+    svg.addEventListener('pointermove', move); svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  });
+  const undo = () => {
+    const u = PAD.undo.pop(); if (!u) return;
+    const dd = PAD.data[u.qid];
+    if (u.add) { const i = dd.s.indexOf(u.add); if (i >= 0) dd.s.splice(i, 1); }
+    else dd.s = u.clear;  // Clear or an eraser swipe: put the old strokes back
+    padSave(); renderPractice();
+  };
+  const tool = (t, label) => h('button', {class: 'plain' + (PAD.tool === t ? ' on' : ''), onclick: () => { PAD.tool = t; renderPractice(); }}, label);
+  const sw = c => h('button', {class: 'sw' + (PAD.col === c && PAD.tool === 'pen' ? ' on' : ''), style: `--c:${c}`, 'aria-label': {'#111111': 'Black', '#1c56c9': 'Blue', '#d02424': 'Red'}[c] + ' ink',
+    onclick: () => { PAD.col = c; PAD.tool = 'pen'; renderPractice(); }});
+  const bar = h('div', {class: 'padbar'}, h('h2', {}, 'Your working'), tool('pen', 'Pen'), tool('erase', 'Erase'),
+    sw('#111111'), sw('#1c56c9'), sw('#d02424'),
+    h('button', {class: 'plain', onclick: undo, title: 'Undo (works across questions, most recent first)'}, 'Undo'),
+    pop('More', [h('button', {onclick: () => { d.h += 600; size(); padSave(); }}, 'More space'),
+      code ? null : h('button', {onclick: () => { P.type = !typing(); if (!P.type) P.answer = ''; renderPractice(); if (P.type) $('.ansgrid textarea').focus(); }}, typing() ? 'Remove typed answer' : 'Type an answer'),
+      h('button', {onclick: () => $('#workPhoto').click()}, 'Add a photo'),
+      h('button', {onclick: () => { if (!d.s.length) return; PAD.undo.push({qid, clear: d.s}); d.s = []; padSave(); renderPractice(); toast('Cleared. Undo brings it back.', 2500); }}, 'Clear page')]));
+  return [bar, svg];
+}
+
+// iPad: quick two-finger tap toggles pen <-> eraser (Safari can't see the Pencil's own double-tap)
+function toast(msg, ms = 900) {
+  const t = $('#toast') || document.body.appendChild(h('div', {id: 'toast'}));
+  t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function toggleEraser() {
+  let now;
+  if (working() && PAD.ready) { now = PAD.tool = PAD.tool === 'erase' ? 'pen' : 'erase'; renderPractice(); }
+  else if (pages.length && !$('#view-course').hidden) { now = INK.tool === 'erase' ? (INK.lastDraw || 'pen') : 'erase'; setTool(now); }
+  else return;
+  toast({erase: 'Eraser', hl: 'Highlighter'}[now] || 'Pen');
+}
+{
+  let t0 = 0, start = null;  // start: Map(touch id -> [x, y]) while exactly two fingers are down
+  document.addEventListener('touchstart', e => {
+    const ts = [...e.touches];
+    if (ts.some(t => t.touchType === 'stylus') || ts.length > 2) return start = null;
+    if (ts.length === 2) { t0 = Date.now(); start = new Map(ts.map(t => [t.identifier, [t.clientX, t.clientY]])); }
+  }, {passive: true});
+  document.addEventListener('touchmove', e => {
+    if (start && [...e.changedTouches].some(t => { const p = start.get(t.identifier); return !p || Math.hypot(t.clientX - p[0], t.clientY - p[1]) > 20; })) start = null;
+  }, {passive: true});
+  document.addEventListener('touchend', e => {
+    if (!start || e.touches.length) return;  // wait until both fingers are up
+    const quick = Date.now() - t0 < 350; start = null;
+    if (quick) toggleEraser();
+  }, {passive: true});
+}
+
+// ---------- practice ----------
+const P = {course: null, set: null, q: null, answer: '', imgs: [], shown: false, result: null, busy: false, pick: null, checked: false};
+const leaveSet = () => { Object.assign(P, {set: null, q: null, note: null}); resetAnswer(); };
+const typing = () => P.type || !!P.answer;
+const resetAnswer = () => Object.assign(P, {type: false, answer: '', imgs: [], shown: false, result: null, pick: null, checked: false, padOpen: null});
+// code answer box: monospace, Tab indents, kept per question in this browser so switching questions loses nothing
+function codeBox(q) {
+  const k = 'code:' + q.id, keep = el => { P.answer = el.value; store.set(k, P.answer); };
+  if (!P.answer) P.answer = store.get(k) || '';
+  return h('textarea', {class: 'codebox', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', value: P.answer,
+    placeholder: 'Type your C++ answer here.\nShort answers / traces: as // comments.\nTab indents. Saved as you type.',
+    oninput: e => keep(e.target),
+    onkeydown: e => { if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey) { e.preventDefault(); e.target.setRangeText('  ', e.target.selectionStart, e.target.selectionEnd, 'end'); keep(e.target); } }});
+}
+// MCQ: pick a choice, Check marks it in the browser; the server only logs the attempt for stats
+function mcqEl(q) {
+  return h('div', {class: 'choices'}, q.choices.map((c, i) => {
+    const mark = P.checked && (i === q.answer ? 'Correct' : i === P.pick ? 'Your answer' : null);
+    return h('button', {class: 'choice' + (P.pick === i && !P.checked ? ' on' : '') + (mark === 'Correct' ? ' ok' : mark ? ' bad' : ''), disabled: P.checked, onclick: () => { P.pick = i; renderPractice(); }},
+      h('b', {}, 'ABCDEFGH'[i]), h('span', {class: 'md', html: md(c)}), mark ? h('em', {}, mark) : null);
+  }));
+}
+async function checkMcq(q) {
+  P.checked = P.shown = true; renderPractice();
+  const r = await postJSON('/api/mcq', {course: P.course, qid: q.id, pick: P.pick}).catch(() => null);
+  if (r?.attempt) { ST.attempts.push(r.attempt); renderPractice(); }
+}
+// a button with a small menu under it; closes on a click elsewhere, on Esc and after a choice
+const popParts = (label, items) => [h('summary', {}, label), h('div', {onclick: e => e.target.closest('button') && closePops()}, items)];
+const pop = (label, items) => h('details', {class: 'pop'}, popParts(label, items));
+const closePops = keep => { let n = 0; document.querySelectorAll('.pop[open]').forEach(d => { if (d !== keep) { d.open = false; n++; } }); return n; };
+document.addEventListener('pointerdown', e => closePops(e.target.closest?.('.pop')));
+
+const GROUPS = ['Final practice', 'Past tests', 'Topic reviews', 'Tutorials and exercises', 'Made for you'];
+const setName = s => s.name || s.title.replace(/^made for you:\s*/i, '').replace(/\s*\([^()]*\)\s*$/, '');
+const setGroup = s => s.group || (s.gen ? 'Made for you' : 'Other sets');
+const best = id => { const a = ST.attempts.filter(x => x.qid === id && x.max); return a.length ? Math.max(...a.map(x => x.score / x.max)) : null; };
+const pct = v => Math.round(v * 100) + '%';
+const meter = v => h('span', {class: 'meter' + (v != null && v < .7 ? ' low' : '')}, h('i', {style: `width:${pct(v || 0)}`}));
+const curSet = () => PRAC[P.course]?.sets.find(s => s.id === P.set);
+function weakTopics(code) {
+  const n = {}; ST.attempts.forEach(a => a.course === code && (a.weak_topics || []).forEach(t => { t = t.replace(/\s*\([^()]*\)/g, ''); n[t] = (n[t] || 0) + 1; }));
+  return Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
+}
+async function loadPrac() {  // pick up sets added outside the hub
+  const p = await j('/api/practice').catch(() => null);
+  if (p && JSON.stringify(p) !== JSON.stringify(PRAC)) { PRAC = p; if (tab === 'practice' && !P.set && document.activeElement?.tagName !== 'TEXTAREA') renderPractice(); }
+}
+function openSet(course, id, qid) {
+  const qs = PRAC[course]?.sets.find(s => s.id === id)?.questions; if (!qs?.length) { leaveSet(); return showTab('practice'); }
+  leaveSet(); Object.assign(P, {course, set: id, q: qid || (qs.find(q => best(q.id) == null) || qs[0]).id}); showTab('practice');
+}
+function goQ(id) { $('#topics')?.close(); P.q = id; resetAnswer(); renderPractice(); $('.pmain').scrollTop = 0; }
+function renderPractice() { if (tab === 'practice') P.set && curSet() ? renderQuestion() : renderSets(); }
+
+// ---------- practice, screen 1: choose a set ----------
+function renderSets() {
+  if (!COURSES.some(c => c.code === P.course)) P.course = [...ST.attempts].reverse().find(a => COURSES.some(c => c.code === a.course))?.course || COURSES.find(c => PRAC[c.code])?.code || COURSES[0]?.code;
+  const v = $('#view-practice'), y = v.scrollTop, code = P.course, sets = PRAC[code]?.sets || [], weak = weakTopics(code);
+  if (!code) return v.replaceChildren(h('div', {class: 'wrap'}, h('h1', {}, 'Practice'), h('p', {class: 'muted', style: 'margin-top:16px'}, 'Add a course in Settings first.')));
+  const row = s => {
+    const b = s.questions.map(q => best(q.id)).filter(x => x != null), n = s.questions.length, avg = b.reduce((a, x) => a + x, 0) / b.length;
+    return h('button', {class: 'pset', onclick: () => openSet(code, s.id)}, h('span', {}, h('b', {}, setName(s)), h('span', {class: 'muted'}, b.length && b.length < n ? `${b.length} of ${n} done` : `${n} question${n > 1 ? 's' : ''}`)),
+      b.length ? [meter(avg), h('span', {class: 'pc'}, pct(avg))] : h('span', {class: 'new muted'}, 'Not started'));
+  };
+  const groups = [...new Set(sets.map(setGroup))].sort((a, b) => (GROUPS.indexOf(a) + 9) % 9 - (GROUPS.indexOf(b) + 9) % 9);
+  const make = on => { GEN.open = on; renderPractice(); if (on) $('.genbox textarea').focus(); };
+  v.replaceChildren(h('div', {class: 'wrap'},
+    h('div', {class: 'line', style: 'margin:0'}, h('h1', {style: 'margin-right:auto'}, 'Practice'), h('button', {'aria-expanded': String(!!GEN.open), onclick: () => make(!GEN.open)}, 'Make questions')),
+    GEN.open ? h('form', {class: 'genbox', onsubmit: e => { e.preventDefault(); makeQuestions(code); }},
+      h('textarea', {rows: 3, 'aria-label': 'What should the questions cover?', placeholder: 'What should they cover? Leave empty for your weak topics.', value: GEN.req, oninput: e => GEN.req = e.target.value}),
+      h('div', {class: 'line', style: 'margin:0'}, h('select', {'aria-label': 'How many', onchange: e => GEN.count = e.target.value}, ['3', '5', '8'].map(n => h('option', {value: n, selected: n === GEN.count}, n + ' questions'))),
+        h('button', {class: 'primary', disabled: !!GEN.busy}, GEN.busy ? 'Making questions' : `Make for ${code}`), h('button', {type: 'button', class: 'plain', onclick: () => make(false)}, 'Cancel'))) : null,
+    h('div', {class: 'tabs'}, COURSES.map(c => h('button', {class: c.code === code ? 'on' : '', 'aria-current': c.code === code ? 'true' : null, onclick: () => { P.course = c.code; renderPractice(); updCtx(); }}, dot(c.code), ' ' + c.code))),
+    weak.length ? h('section', {class: 'part', style: 'margin-top:24px'}, h('h2', {}, 'Work on these'), h('div', {class: 'acts'}, weak.map(t => h('button', {title: 'Make questions on this', onclick: () => { GEN.req = t; make(true); v.scrollTop = 0; }}, t)))) : null,
+    sets.length ? groups.map(g => h('section', {class: 'part', style: 'margin-top:24px'}, h('h2', {}, g), sets.filter(s => setGroup(s) === g).map(row))) : h('p', {class: 'muted', style: 'padding:24px 0'}, 'No questions yet. Press Make questions to get some.')));
+  v.scrollTop = y;
+}
+
+// ---------- practice, screen 2: one question ----------
+function renderQuestion() {
+  const v = $('#view-practice'), old = v.querySelector('.pmain'), y = old?.scrollTop || 0, sx = v.querySelector('.nums')?.scrollLeft || 0, same = renderPractice.q === P.q;
+  const set = curSet(), qs = set.questions, q = qs.find(x => x.id === P.q) || qs[0], qi = qs.indexOf(q), mcq = !!q.choices, code = q.input === 'code'; P.q = q.id;
+  padLoad(P.course);
+  $('#back').hidden = false; $('#back').textContent = '‹ Practice'; $('#vname').textContent = $('#vname').title = setName(set);
+  const nk = q.id, nb = $('#qnotes'); nb.hidden = !q.refs?.length;
+  if (nb.dataset.q !== nk) { nb.dataset.q = nk; nb.open = false; nb.replaceChildren(...popParts(`Notes (${q.refs?.length || 0})`, (q.refs || []).map(r => h('button', {onclick: () => { P.note = {...r, t: Date.now()}; syncNote(); }}, r.why || stem(r.path), h('span', {}, `${stem(r.path)}, page ${r.page}`))))); }
+  const nums = h('div', {class: 'nums'}, qs.map((x, i) => { const b = best(x.id); return h('button', {class: x === q ? 'on' : '', title: x.topic || '', 'aria-label': `Question ${i + 1}, ${x.topic || ''}, ${b == null ? 'not tried' : pct(b)}`, 'aria-current': x === q ? 'true' : null, onclick: () => goQ(x.id)}, i + 1, meter(b)); }));
+  const preview = h('div', {class: 'preview md', html: P.answer ? md(P.answer) : '<span class="muted">Preview</span>'}), status = h('span', {class: 'muted', role: 'status'});
+  const done = mcq ? P.checked : !!P.result, next = qs[qi + 1];
+  const main = h('button', {class: done && next ? '' : 'primary', disabled: mcq ? P.pick == null : P.busy,
+    onclick: () => !mcq ? grade(q, main, status) : P.checked ? (Object.assign(P, {pick: null, checked: false, shown: false}), renderPractice()) : checkMcq(q)}, mcq ? (done ? 'Try again' : 'Check') : done ? 'Grade again' : 'Grade');
+  const photos = P.imgs.length ? h('div', {class: 'thumbs', style: 'margin-top:12px'}, P.imgs.map((u, i) => h('div', {class: 'thumb'}, h('img', {src: u, alt: 'Photo of your work'}), h('button', {'aria-label': 'Remove photo', onclick: () => { P.imgs.splice(i, 1); renderPractice(); }}, '✕')))) : null;
+  const pane = h('div', {class: 'pmain'},
+    h('div', {class: 'strip'}, nums, h('button', {class: 'plain', title: 'All questions with their topics (Q)', onclick: topics}, 'Topics')),
+    h('div', {class: 'pbody'},
+      h('div', {class: 'qmeta', title: q.source || ''}, h('b', {}, (q.topic || `Question ${qi + 1}`).split(' · ')[0]), h('span', {class: 'muted'}, `${q.marks} mark${q.marks > 1 ? 's' : ''}`)),
+      h('div', {class: 'md qtext', html: md(q.text)}),
+      mcq ? mcqEl(q) : null,
+      P.result ? h('div', {class: 'result'}, h('div', {class: 'score'}, `${P.result.score} / ${P.result.max}`), h('div', {class: 'md', html: md(P.result.feedback || '')}),
+        P.result.mistakes?.length ? [h('h3', {}, 'Mistakes'), h('ul', {}, P.result.mistakes.map(m => h('li', {class: 'md', html: md(m)})))] : null) : null,
+      P.shown ? h('div', {class: 'model'}, h('h3', {}, mcq ? `Answer: ${'ABCDEFGH'[q.answer]}` : 'Answer'), h('div', {class: 'md', html: md(q.model_answer)}),
+        q.rubric?.length ? h('details', {}, h('summary', {}, 'How it is marked'), h('ul', {}, q.rubric.map(r => h('li', {}, `${r.point} (${r.marks})`)))) : null) : null,
+      mcq ? null : code ? [codeBox(q), photos, h('details', {class: 'padfold', open: P.padOpen ?? !!PAD.data[q.id]?.s?.length, ontoggle: e => { P.padOpen = e.target.open; }}, h('summary', {}, 'Write by hand'), padEl(q.id, true))]
+        : [photos, typing() ? h('div', {class: 'ansgrid'}, h('textarea', {'aria-label': 'Typed answer', placeholder: 'Type your answer. $x^2$ becomes maths.', value: P.answer, oninput: e => { P.type = true; P.answer = e.target.value; preview.innerHTML = md(P.answer); }}), preview) : null, padEl(q.id)],
+      mcq ? null : h('input', {id: 'workPhoto', type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: async e => { for (const f of [...e.target.files]) P.imgs.push(await readImg(f)); renderPractice(); }})),
+    h('div', {class: 'pfoot'}, h('button', {onclick: () => { P.shown = !P.shown; renderPractice(); if (P.shown) $('.model').scrollIntoView({block: 'nearest'}); }}, P.shown ? 'Hide answer' : 'Show answer'), status, h('span', {class: 'sp'}),
+      h('button', {disabled: !qi, 'aria-label': 'Previous question', onclick: () => goQ(qs[qi - 1].id)}, '‹', h('span', {class: 't'}, ' Previous')), h('button', {class: done && next ? 'primary' : '', disabled: !next, onclick: () => goQ(next.id)}, 'Next ›'), main));
+  // swap only the question; the notes pane (an iframe) must stay put or it reloads
+  let grid = v.querySelector('.practice');
+  if (!grid) { grid = h('div', {class: 'practice', style: `--notew:${store.get('notew') || '45%'}`}, h('div', {class: 'pmain'})); v.replaceChildren(grid); }
+  grid.querySelector('.pmain').replaceWith(pane);
+  if (same) pane.scrollTop = y;
+  const on = nums.querySelector('.on'), x = on.offsetLeft - nums.offsetLeft; nums.scrollLeft = sx; if (x < sx + 50 || x > sx + nums.clientWidth - 100) nums.scrollLeft = x - nums.clientWidth / 2;
+  renderPractice.q = P.q; syncNote(); updCtx(); renderAttach();
+}
+// every question with its topic, on demand
+function topics(filter = 'All') {
+  if (typeof filter !== 'string') filter = 'All';
+  const set = curSet(), F = {All: () => true, 'Not tried': b => b == null, 'Below 70%': b => b != null && b < .7}, covers = set.title.match(/\((L\d[^()]*)\)\s*$/)?.[1];
+  const d = $('#topics') || document.body.appendChild(h('dialog', {id: 'topics', 'aria-label': 'Questions in this set', onclick: e => e.target.id === 'topics' && e.target.close()}));
+  const rows = set.questions.map((q, i) => [q, i, best(q.id)]).filter(x => F[filter](x[2]));
+  const del = h('button', {class: 'plain err', onclick: async () => {
+    if (!del.sure) { del.sure = true; return del.textContent = 'Delete for good?'; }
+    const r = await postJSON('/api/practice/delete', {course: P.course, set: set.id}); if (r.error) return toast(r.error, 3000);
+    d.close(); PRAC = await j('/api/practice'); leaveSet(); showTab('practice'); }}, 'Delete set');
+  d.replaceChildren(h('div', {class: 'dh'}, h('div', {class: 'line', style: 'margin:0'}, h('h2', {style: 'margin:0 auto 0 0'}, setName(set)), set.gen ? del : null, h('button', {class: 'plain', onclick: () => d.close()}, 'Close')), covers ? h('p', {class: 'muted'}, 'Covers ' + covers) : null,
+      h('div', {class: 'tabs', style: 'margin:8px 0 0'}, Object.keys(F).map(k => h('button', {class: k === filter ? 'on' : '', onclick: () => topics(k)}, k)))),
+    h('div', {class: 'dl'}, rows.length ? rows.map(([q, i, b]) => h('button', {class: q.id === P.q ? 'on' : '', onclick: () => goQ(q.id)}, h('b', {}, i + 1), h('span', {}, q.topic || ''), h('span', {class: 'muted'}, b == null ? '' : pct(b)))) : h('p', {class: 'muted', style: 'padding:18px 6px'}, 'None.')));
+  if (!d.open) d.showModal();
+}
+// ---------- lecture notes beside the question (iPad split) / on the laptop ----------
+function refLabel(r) { return `${base(r.path).replace(/\.[^.]+$/, '')}, p. ${r.page}${r.why ? ': ' + r.why : ''}`; }  // hoisted: saved chat renders before this line
+// tutor answer buttons: beside the question while practising, else in the course viewer
+function openNote(r) {
+  if (tab === 'practice' && P.q) { P.note = {...r, t: Date.now()}; return syncNote(); }
+  const c = courseOf(r.path); if (c) openFile(c.code, r.path, r.page);
+}
+async function toLaptop(path, page) {
+  const r = await postJSON('/api/remote', {path, page});
+  toast(r.error ? 'Could not send: ' + r.error : r.shown === 'hub' ? 'Showing on the laptop' : 'Opened a new hub window on the laptop', 2500);
+}
+function syncNote() {
+  const grid = $('#view-practice .practice'); if (!grid) return;
+  let pane = grid.querySelector('.npane');
+  if (!P.note) { pane?.remove(); grid.querySelector('.ngrip')?.remove(); grid.classList.remove('note-on'); return; }
+  grid.classList.add('note-on');
+    if (!pane) {
+    const page = () => +pane.querySelector('iframe').contentDocument?.querySelector('#pnum')?.value || P.note.page;  // where they scrolled to
+    pane = h('div', {class: 'npane'},
+      h('div', {class: 'nbar'}, h('span', {class: 'nname'}),
+        LAPTOP ? null : h('button', {title: 'Show the page you are on in the hub on the laptop', onclick: () => toLaptop(P.note.path, page())}, 'On laptop'),
+        h('button', {title: 'Close the notes', onclick: () => { P.note = null; syncNote(); }}, '✕')),
+      h('iframe', {title: 'Lecture notes'}));
+    grid.append(h('div', {class: 'ngrip', title: 'Drag to resize', onpointerdown: noteDrag}), pane);
+  }
+  pane.querySelector('.nname').textContent = refLabel(P.note);
+  const f = pane.querySelector('iframe'), want = P.note.path + '#' + P.note.page + '#' + P.note.t;
+  if (f.dataset.want === want) return;  // re-render: leave the PDF where it is
+  if (f.dataset.path === P.note.path) f.contentWindow.postMessage({page: P.note.page}, location.origin);  // same file: just jump
+  else f.src = `/?open=${encodeURIComponent(P.note.path)}&page=${P.note.page}&embed=1`;
+  Object.assign(f.dataset, {want, path: P.note.path});
+}
+function noteDrag(e) {
+  const grip = e.currentTarget, grid = grip.parentElement; e.preventDefault(); grip.setPointerCapture(e.pointerId);
+  document.body.classList.add('resizing');
+  const move = ev => { const r = grid.getBoundingClientRect(); grid.style.setProperty('--notew', (Math.max(r.right - ev.clientX, 240) / r.width * 100).toFixed(1) + '%'); };  // CSS caps it
+  const up = () => { grip.removeEventListener('pointermove', move); document.body.classList.remove('resizing'); store.set('notew', grid.style.getPropertyValue('--notew')); };
+  grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up, {once: true}); grip.addEventListener('pointercancel', up, {once: true});
+}
+// "Make questions": Claude writes a new set from the course's HW / tutorials / past papers / slides
+const GEN = {req: '', count: '5', busy: false, open: false};
+async function makeQuestions(course) {
+  if (GEN.busy) return;
+  const r = await postJSON('/api/practice/generate', {course, request: GEN.req, count: GEN.count}); if (r.error) return toast(r.error, 4000);
+  GEN.busy = true; GEN.open = false; renderPractice();
+  await runJob(`Making ${GEN.count} questions for ${course}`, r, async (s, say) => {
+    GEN.req = ''; PRAC = await j('/api/practice').catch(() => PRAC); say(`${s.n} new questions for ${course}`, 'Open', () => openSet(course, s.set)); });
+  GEN.busy = false; if (tab === 'practice' && !P.set) renderPractice();
+}
+async function grade(q, btn, status) {
+  const pad = padPng(q.id), images = pad ? [pad, ...P.imgs] : P.imgs;
+  if (!P.answer.trim() && !images.length) return status.textContent = 'Write your answer first.';
+  P.busy = true; btn.disabled = true; const stop = ticker(status, 'Grading');
+  const r = await postJSON('/api/grade', {course: P.course, qid: q.id, answer: P.answer, images}).catch(e => ({error: String(e)}));
+  stop(); P.busy = false; if (r.attempt) ST.attempts.push(r.attempt);
+  if (P.q !== q.id) { toast(r.error || `${(q.topic || 'Question').split(' · ')[0]}: ${r.result.score} / ${r.result.max}`, 4000); return renderPractice(); }  // moved on while Claude was grading
+  if (r.error) { renderPractice(); return toast(r.error, 5000); }
+  P.result = r.result; renderPractice(); $('.pmain').scrollTop = 0;
+}
+
+// ---------- boot ----------
+try { [COURSES, SEMS, MAT, PLAN, ST, PRAC] = await Promise.all([j('/api/courses'), j('/api/semesters'), j('/api/materials'), j('/api/plan'), j('/api/state'), j('/api/practice')]); }
+catch (e) { document.querySelector('main').append(h('p', {class: 'err', style: 'padding:30px'}, 'The hub did not answer. Start it again on the PC, then reload.')); throw e; }
+COURSES = COURSES.filter(c => c.sem === SEMS.current);
+const dl = URLP.get('open'), dc = courseOf(dl);  // deep link: /?open=<path>&page=<n>
+if (dc) openFile(dc.code, dl, +URLP.get('page') || 1); else showTab('home');
+if (!EMBED) { loadInbox(); loadCanvas(); loadAgenda(); setInterval(() => { if (!document.hidden) { loadAgenda(); if (!PICK.ids.size) loadCanvas(); } }, 16 * 60000); }
+if (EMBED) addEventListener('message', e => { if (e.origin === location.origin && e.data?.page) goPage(e.data.page); });
+if (LAPTOP && !EMBED) {  // "On laptop" from the iPad: follow the server's latest request
+  let rid = null;
+  setInterval(async () => {
+    const r = await fetch('/api/remote?visible=' + (document.visibilityState === 'visible' ? 1 : 0)).then(x => x.json()).catch(() => null);
+    if (!r) return;
+    const c = rid !== null && r.id !== rid && courseOf(r.path);
+    rid = r.id;
+    if (c) { openFile(c.code, r.path, r.page); toast('Opened from iPad', 2500); }
+  }, 2000);
+}
+</script>
+</body>
+</html>

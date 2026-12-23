@@ -1,0 +1,6 @@
+flask>=3.1
+pymupdf==1.28.2
+markdown>=3.6
+pymdown-extensions>=10
+playwright>=1.45
+pywin32>=306
