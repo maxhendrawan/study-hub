@@ -492,13 +492,15 @@ async function renderPage(pg) {
 }
 function goPage(n) {
   if (!pages.length) return; n = Math.min(Math.max(1, n), pages.length);
-  $('#vbody').scrollTop = pages[n - 1].w.offsetTop - 12; setPage(n);
+  const v = $('#vbody'); v.scrollTop = pages[n - 1].w.offsetTop - 12; goPage.at = v.scrollTop; setPage(n);
 }
 function setPage(n) { if (cur && cur.page !== n) { cur.page = n; updCtx(); remember(); } $('#pnum').value = n; }
 $('#vbody').addEventListener('scroll', () => {
   if (!pages.length) return;
-  const y = $('#vbody').scrollTop + $('#vbody').clientHeight * 0.35;
+  const v = $('#vbody'), y = v.scrollTop + v.clientHeight * 0.35;
+  if (v.scrollTop === goPage.at) return;  // goPage already chose the page
   let n = 1; for (const pg of pages) { if (pg.w.offsetTop <= y) n = +pg.w.dataset.n; else break; }
+  if (v.scrollTop && v.scrollTop + v.clientHeight >= v.scrollHeight - 2) n = pages.length;  // the last page may not reach the top
   setPage(n);
 }, {passive: true});
 $('#prev').onclick = () => goPage(cur.page - 1);
@@ -1056,7 +1058,7 @@ function renderSettings() {
       h('details', {ontoggle: pickCanvas}, h('summary', {}, 'Add a course'), h('form', {onsubmit: send('/api/course', () => location.reload())},
         h('label', {class: 'f'}, 'Canvas course', h('select', {name: 'canvas_id', onchange: fill}, h('option', {value: ''}, 'Not on Canvas'))), h('label', {class: 'f'}, 'Code', h('input', {name: 'code', required: true, placeholder: 'CS101'})), h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add course'))))),
     h('section', {}, h('h2', {}, 'Semesters'), SEMS.semesters.map(x => h('div', {class: 'row'}, h('span', {class: 'grow'}, x.name), x.id === SEMS.current ? h('span', {class: 'muted'}, 'Open now') : h('button', {onclick: () => switchSem(x.id)}, 'Switch'))),
-      h('details', {}, h('summary', {}, 'Add a semester'), h('form', {onsubmit: send('/api/semester', () => location.assign('/'))}, h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true, placeholder: 'Semester 2'})), h('label', {class: 'f'}, 'Folder on drive D', h('input', {name: 'id', required: true, value: 'SEM2', pattern: '[Ss][Ee][Mm][A-Za-z0-9]{1,10}', title: 'Starts with SEM, like SEM2'})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add semester'))))),
+      h('details', {}, h('summary', {}, 'Add a semester'), h('form', {onsubmit: send('/api/semester', () => location.assign('/'))}, h('label', {class: 'f'}, 'Name', h('input', {name: 'name', required: true, placeholder: 'Semester 2'})), h('label', {class: 'f'}, 'Folder name', h('input', {name: 'id', required: true, value: 'SEM2', pattern: '[Ss][Ee][Mm][A-Za-z0-9]{1,10}', title: 'Starts with SEM, like SEM2'})), h('div', {class: 'line'}, h('button', {class: 'primary'}, 'Add semester'))))),
     h('section', {}, h('h2', {}, 'Shortcuts'), [['P', 'Pen'], ['H', 'Highlighter'], ['E', 'Eraser, or tap with two fingers'], ['N', 'Sticky note'], ['B', 'Box a part and ask'], ['← →', 'Change page'], ['Ctrl Z', 'Undo ink'], ['M', 'Sidebar'], ['Q', 'Topics in Practice'], ['Ctrl Enter', 'Send to the tutor'], ['Esc', 'Put the tool away, or close the tutor']].map(([k, t]) => h('div', {class: 'row', style: 'min-height:44px'}, h('kbd', {}, k), h('span', {class: 'grow'}, t))))));
 }
 
